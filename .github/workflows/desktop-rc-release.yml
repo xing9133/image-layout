@@ -1,0 +1,120 @@
+name: Publish tested Windows desktop RC1
+on:
+  push:
+    branches: [desktop-tauri]
+    paths: ['.github/workflows/desktop-rc-release.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: desktop-rc1-publication
+  cancel-in-progress: false
+env:
+  TESTED_SHA: 547977595f88df113dd00d1a1c3084087bec68a3
+  TESTED_RUN: '48082368474'
+  TESTED_ARTIFACT: '16178640593'
+  RELEASE_TAG: v1.0.0-desktop-rc1
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  release:
+    if: github.ref == 'refs/heads/desktop-tauri'
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - name: Verify successful acceptance and exact artifact
+        shell: pwsh
+        run: |
+          $run = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:TESTED_RUN" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $run.conclusion -ne 'success' -or $run.head_sha -ne $env:TESTED_SHA -or $run.head_branch -ne 'desktop-tauri') { throw 'Unexpected acceptance run' }
+          $artifact = gh api "repos/$env:GITHUB_REPOSITORY/actions/artifacts/$env:TESTED_ARTIFACT" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $artifact.expired -or $artifact.workflow_run.id -ne [long]$env:TESTED_RUN -or $artifact.name -ne 'scientific-figure-desktop-win-x64-candidate') { throw 'Unexpected artifact' }
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TESTED_SHA }}
+          path: tested-source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Retrieve exact tested binary and dependency lock
+        uses: actions/download-artifact@v4
+        with:
+          name: scientific-figure-desktop-win-x64-candidate
+          github-token: ${{ github.token }}
+          run-id: ${{ env.TESTED_RUN }}
+          path: accepted
+      - name: Validate binary, report, lock and source provenance
+        shell: pwsh
+        run: |
+          $exe = 'accepted/desktop-candidate/ScientificFigure_Portable.exe'
+          $report = Get-Content 'accepted/desktop-report/desktop-report.json' -Raw | ConvertFrom-Json
+          $expected = ((Get-Content 'accepted/desktop-candidate/SHA256SUMS.txt' -Raw).Trim() -split '\s+')[0]
+          $actual = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          if ($actual -ne $expected -or (Get-Item $exe).Length -ne $report.exeBytes -or !$report.embeddedOnly -or !$report.sourceBytesVerified -or !$report.wbAndMatrixTransfer -or !$report.projectDownload -or $report.externalPageRequests -ne 0) { throw 'Acceptance report or checksum mismatch' }
+          $manifest = Get-Content 'accepted/desktop-candidate/desktop-source-manifest.json' -Raw | ConvertFrom-Json
+          foreach ($entry in $manifest.PSObject.Properties) {
+            if ((Get-FileHash (Join-Path 'tested-source' $entry.Name) -Algorithm SHA256).Hash.ToLower() -ne $entry.Value) { throw "Embedded source mismatch: $($entry.Name)" }
+          }
+          Copy-Item 'accepted/desktop-candidate/Cargo.lock' 'tested-source/src-tauri/Cargo.lock'
+          New-Item -ItemType Directory -Path release-files | Out-Null
+          Copy-Item $exe release-files/ScientificFigure_Portable.exe
+          Copy-Item 'accepted/desktop-candidate/SHA256SUMS.txt' release-files/
+          Copy-Item 'accepted/desktop-report/desktop-report.json' release-files/
+          Copy-Item 'accepted/desktop-candidate/desktop-source-manifest.json' release-files/
+          Copy-Item 'tested-source/LICENSE' release-files/LICENSE.txt
+          Copy-Item 'tested-source/docs/desktop-zh.md' release-files/Desktop-Guide.zh-CN.md
+          Copy-Item 'tested-source/src-tauri/Cargo.lock' release-files/Cargo.lock
+      - name: Collect locked dependency licensing records
+        shell: pwsh
+        run: |
+          rustup default stable-x86_64-pc-windows-msvc
+          cargo metadata --locked --format-version 1 --filter-platform x86_64-pc-windows-msvc --manifest-path tested-source/src-tauri/Cargo.toml | Set-Content -Encoding utf8 cargo-metadata.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          @'
+          import json, pathlib, zipfile
+          meta = json.loads(pathlib.Path("cargo-metadata.json").read_text(encoding="utf-8-sig"))
+          with zipfile.ZipFile("release-files/Third-Party-Notices.zip", "w", zipfile.ZIP_DEFLATED) as z:
+              records=[]
+              for p in meta["packages"]:
+                  if not p.get("source"): continue
+                  root=pathlib.Path(p["manifest_path"]).parent
+                  prefix=p["name"]+"-"+p["version"]
+                  found=[]
+                  for f in root.iterdir():
+                      if f.is_file() and f.name.lower().startswith(("license", "licence", "copying", "notice", "copyright", "unlicense")):
+                          z.write(f, prefix+"/"+f.name); found.append(f.name)
+                  if p.get("license_file"):
+                      f=root/p["license_file"]
+                      if f.is_file() and f.name not in found: z.write(f, prefix+"/"+f.name); found.append(f.name)
+                  records.append({"crate":prefix,"license":p.get("license"),"license_file":p.get("license_file"),"repository":p.get("repository"),"collected_files":found})
+              z.writestr("cargo-dependency-license-index.json",json.dumps(records,ensure_ascii=False,indent=2))
+              for f in pathlib.Path("tested-source/fonts").glob("OFL-*.txt"): z.write(f,"fonts/"+f.name)
+          '@ | Set-Content -Encoding utf8 collect-notices.py
+          python collect-notices.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Archive exact corresponding project source and lock
+        shell: pwsh
+        run: |
+          git -C tested-source archive --format=zip --prefix=scientific-figure-desktop-source/ -o "$env:GITHUB_WORKSPACE/release-files/ScientificFigure_Desktop_Source.zip" $env:TESTED_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -c "import zipfile; z=zipfile.ZipFile('release-files/ScientificFigure_Desktop_Source.zip','a',compression=zipfile.ZIP_DEFLATED); z.write('tested-source/src-tauri/Cargo.lock','scientific-figure-desktop-source/src-tauri/Cargo.lock'); z.close()"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Publish desktop pre-release with immutable accepted binary
+        shell: pwsh
+        run: |
+          gh release view $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY 2>$null
+          if ($LASTEXITCODE -eq 0) { throw 'Release already exists; refusing overwrite' }
+          @'
+          ## Windows x64 桌面预发行版 RC1
+          单文件 EXE，7,257,600 bytes。系统需要 Microsoft Edge WebView2 Runtime；不需要额外 HTML/JS 文件。普通用户无需安装测试工具。正式 HTML v1.0.0 保持独立发布。
+          本二进制来自成功的 Windows 实际 WebView2 验收 run 48082368474、commit 547977595f88df113dd00d1a1c3084087bec68a3；未重新构建。通过单文件独立启动、中文路径、WB/矩阵传输及工程下载、原始字节校验。云端一次启动（含 CDP）3978ms。
+          **预发行限制：** 未签名；尚无实体电脑、真实科研原图、原生保存对话框、完整导出格式及拖放的人工验收；不保证所有 Windows 环境兼容。可选联网功能在桌面版禁用。请按软件使用说明核查导出结果与原始资料。不要关闭系统安全防护。HTML 版仍是正式稳定备用版。
+          源码 ZIP 含对应提交及 Cargo.lock；保留 svguest 原署名和 GPL v3 许可证。Third-Party-Notices.zip 收录锁定依赖的许可元数据及可收集许可文件，不代表完整法律审计。
+          '@ | Set-Content -Encoding utf8 release-notes.md
+          gh release create $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY --target $env:TESTED_SHA --draft --prerelease --title '科研组图工作站 Windows v1.0.0 RC1' --notes-file release-notes.md
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $assets = @(Get-ChildItem release-files -File | ForEach-Object FullName)
+          gh release upload $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY @assets
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          gh release edit $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY --draft=false --prerelease --latest=false
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
