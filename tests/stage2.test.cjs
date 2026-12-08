@@ -25,3 +25,12 @@ const read=vm.runInNewContext(tiff+'\ntifRead');
 (async()=>{const a=await read(fixture16([1000,2000])),b=await read(fixture16([1000,4000]));assert.equal(a.px[0],b.px[0]);assert.equal(a.px[0],Math.round(1000*255/65535));assert.equal(a.px[4],Math.round(2000*255/65535));assert.equal(b.px[4],Math.round(4000*255/65535));console.log('PASS actual 16-bit TIFF decoding preserves a common intensity mapping')})().catch(e=>{console.error(e);process.exitCode=1});
 
 assert.deepEqual(plain(matchFilename('Sham_DAPI_01.tif',['Sham','OGD/R'],['DAPI','IBA1'])),['Sham','DAPI']);assert.deepEqual(plain(matchFilename('OGD-R_IBA1_01.png',['Sham','OGD/R'],['DAPI','IBA1'])),['OGD/R','IBA1']);assert.equal(matchFilename('Sham_IBA10.png',['Sham'],['IBA1']),null);assert.equal(matchFilename('Sham_Model_DAPI.png',['Sham','Model'],['DAPI']),null);console.log('PASS conservative filename token matching');
+
+const fl=vm.runInNewContext(fs.readFileSync('matrix-fluorescence.js','utf8')+'\n({fluorescenceWindow,fluorescenceRGB,fluorescenceRecipeValid})');
+assert.deepEqual(Array.from(fl.fluorescenceWindow([0,100,150,200,300],100,200,65535)),[0,0,128,255,255]);
+assert.throws(()=>fl.fluorescenceWindow([10],0,256,255));
+assert.deepEqual(Array.from(fl.fluorescenceRGB([{color:0,values:[128]},{color:2,values:[64]}],1)),[128,0,64,255]);
+assert.throws(()=>fl.fluorescenceRGB([{color:0,values:[1]},{color:0,values:[2]}],1));
+const original={id:'a',w:2,h:2},derived={w:2,h:2,recipe:{kind:'channel',parents:['a'],profiles:[{color:0,range:[0,255]}]}};
+assert(fl.fluorescenceRecipeValid(derived,[original]));assert(!fl.fluorescenceRecipeValid(derived,[]));assert(!fl.fluorescenceRecipeValid({...derived,w:3},[original]));assert(!fl.fluorescenceRecipeValid({...derived,recipe:{...derived.recipe,profiles:[{color:5,range:[0,255]}]}},[original]));
+console.log('PASS fluorescence shared windows, additive merge and provenance validation');
