@@ -65,6 +65,44 @@ assert.equal(mixed.untrackedImageCount,0);
 assert(!mixed.svg.includes('href="blob:'));
 console.log('PASS Stage 5 mixed figure: two appended WB groups, matrix, editable labels, exact source bytes and Blob preview');
 
+await page.locator('#sciQuick [data-quick="wbStudio"]').click();
+await wbFrame.locator('#files').setInputFiles([{name:'group-a.png',mimeType:'image/png',buffer:buf},{name:'group-b.png',mimeType:'image/png',buffer:buf}]);
+await wbFrame.locator('#preview image').nth(1).waitFor({state:'attached'});
+await wbFrame.locator('details:has(#groupTemplate) summary').click();
+await wbFrame.locator('#groupTemplate').fill('Control\t2\nModel\t1');
+await wbFrame.locator('#groupApplyAll').click();
+assert.equal(await wbFrame.locator('#groups').inputValue(),'');
+await wbFrame.locator('#groupTemplate').fill('Control\t2\nModel\t2');
+page.once('dialog',d=>d.accept());await wbFrame.locator('#groupApplyAll').click();
+assert.equal(await wbFrame.locator('#groups').inputValue(),'Control | 1-2\nModel | 3-4');
+await wbFrame.locator('#conditions').fill('OGD/R | - - + +');
+page.once('dialog',d=>d.accept());await wbFrame.locator('#conditionAll').click();
+await wbFrame.locator('#fileList .file').first().click();
+assert.equal(await wbFrame.locator('#groups').inputValue(),'Control | 1-2\nModel | 3-4');
+assert.equal(await wbFrame.locator('#conditions').inputValue(),'OGD/R | - - + +');
+await wbFrame.locator('#groupShare').click();
+await wbFrame.locator('#toast').filter({hasText:'已共享组名'}).waitFor();
+await page.locator('#wbWorkspaceClose').click();
+await page.locator('#sciQuick [data-quick="assayMatrix"]').click();
+await frame.locator('#sharedGet').click();
+await frame.locator('#status').filter({hasText:'已读取共享组名'}).waitFor();
+assert.equal(await frame.locator('#rows').inputValue(),'Control\nModel');
+await frame.locator('#files').setInputFiles(files.slice(0,1));await frame.locator('#fill').click();
+await page.locator('#assayMatrixClose').click();
+await page.locator('#sciQuick [data-quick="wbStudio"]').click();
+await wbFrame.locator('#groupTemplate').fill('Other\t4');
+await wbFrame.locator('#groupShare').click();
+await wbFrame.locator('#toast').filter({hasText:'已共享组名'}).waitFor();
+await page.locator('#wbWorkspaceClose').click();
+await page.locator('#sciQuick [data-quick="assayMatrix"]').click();
+await frame.locator('#sharedGet').click();
+await frame.locator('#status').filter({hasText:'当前已有样本分配'}).waitFor();
+assert.equal(await frame.locator('#rows').inputValue(),'Control\nModel');
+assert.equal(await frame.locator('#preview image').count(),1);
+await page.locator('#assayMatrixClose').click();
+console.log('PASS shared group template: Excel paste, validated batch groups/conditions, cross-workspace reuse and no silent relabeling');
+
+
 
 const quick=page.locator('#sciQuick');
 assert.equal(await quick.locator('button').count(),8);
