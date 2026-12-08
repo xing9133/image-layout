@@ -93,7 +93,7 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
   pass('WB frame follows keyboard move, undo and redo');
   const links=()=>page.evaluate(()=>{const images=[...root.querySelectorAll('image[data-sci-source^="wb-"]')],frames=[...root.querySelectorAll('[data-figkit="frame"]')];return {images:images.length,frames:frames.length,linked:images.every(e=>frames.filter(f=>fgT(f)[0]===e).length===1),unique:new Set(images.map(e=>e.id)).size===images.length}});
   await page.evaluate(()=>{const e=root.querySelector('image[data-sci-source^="wb-"]');ctx=e.parentNode;setSel([e]);view.focus()});
-  await page.keyboard.press('Control+d');assert.deepEqual(await links(),{images:3,frames:3,linked:true,unique:true});
+  await page.keyboard.press('Control+c');await page.keyboard.press('Control+Shift+v');assert.deepEqual(await links(),{images:3,frames:3,linked:true,unique:true});
   await page.keyboard.press('Control+z');assert.deepEqual(await links(),{images:2,frames:2,linked:true,unique:true});
   await page.evaluate(()=>{const e=root.querySelector('image[data-sci-source^="wb-"]');ctx=e.parentNode;setSel([e]);view.focus()});
   await page.keyboard.press('Delete');assert.deepEqual(await links(),{images:1,frames:1,linked:true,unique:true});
