@@ -67,3 +67,15 @@ assert.equal(lanes('12,62,36,88',4),null);
 assert.equal(lanes('0,36,62,88',4),null);
 assert.equal(lanes('12,36,62',4),null);
 console.log('PASS manual lane centers and invalid input checks');
+
+const pa=app.indexOf('function sciPackRow('),pb=app.indexOf('let sciTiffBusy=',pa);
+const {pack,header}=vm.runInNewContext(app.slice(pa,pb)+'\n({pack:sciPackRow,header:sciTiffStripHeader})');
+function unpack(bytes){let o=[];for(let i=0;i<bytes.length;){const n=bytes[i++];if(n<=127){for(let k=0;k<=n;k++)o.push(bytes[i++])}else if(n>=129){const v=bytes[i++];for(let k=0;k<257-n;k++)o.push(v)}}return o}
+for(const vals of [[1],[1,1],[1,1,1],Array(300).fill(7),Array.from({length:300},(_,i)=>i%251),[1,2,3,3,3,5,5,6,7]])assert.deepEqual(unpack(pack(Uint8Array.from(vals))),vals);
+const h=header(4,3,600,2,[18,9],true),hv=new DataView(h.buffer),ht=new Map();
+for(let i=0;i<hv.getUint16(8,true);i++){const k=10+i*12;ht.set(hv.getUint16(k,true),[hv.getUint32(k+4,true),hv.getUint32(k+8,true)])}
+assert.equal(ht.get(259)[1],32773);assert.equal(ht.get(273)[0],2);assert.equal(hv.getUint32(ht.get(273)[1],true),h.length);assert.equal(hv.getUint32(ht.get(273)[1]+4,true),h.length+18);assert.equal(hv.getUint32(ht.get(279)[1]+4,true),9);
+console.log('PASS PackBits scanline roundtrip and multi-strip TIFF offsets');
+const sa=wb.indexOf('function splicePositions('),sb=wb.indexOf('function lanePositions(',sa),splice=vm.runInNewContext(wb.slice(sa,sb)+'\nsplicePositions');
+assert.deepEqual(plain(splice('25, 75')),[.25,.75]);assert.deepEqual(plain(splice('')),[]);assert.equal(splice('50, 40'),null);assert.equal(splice('100'),null);
+console.log('PASS splice annotation coordinate validation');
