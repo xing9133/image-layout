@@ -9259,10 +9259,13 @@ const FGD={
       const[x,y]=fgMm(f.parentNode,q[2]-q[0],q[3]-q[1]);
       if(abs(x-(+P[1]||0))>1e-4||abs(y-(+P[2]||0))>1e-4)sa(f,FGP,fgS(['c',+x.toFixed(4),+y.toFixed(4)]));
     }},
-  frame:{sig:(f,t,b)=>fgS([b.x,b.y,b.w,b.h,f.getAttribute(FGP)||'',parseFloat(gcs(f).strokeWidth)||0]),
+  frame:{
+    // WB crop borders must follow the actual membrane corners, not its axis-aligned bounding box.
+    wb(f,t){const i=t[0];if(i?.localName!=='image'||!i.getAttribute('data-sci-source')?.startsWith('wb-')||fgPos(f)[0]!=='mid'||(+fgPos(f)[1]||0)!==0)return null;const q=lbox(i);return q&&{q,m:ctm(f.parentNode).inverse().multiply(ctm(i))}},
+    sig(f,t,b){const w=this.wb(f,t);return fgS([b.x,b.y,b.w,b.h,f.getAttribute(FGP)||'',parseFloat(gcs(f).strokeWidth)||0,...(w?[w.q.x,w.q.y,w.q.w,w.q.h,...['a','b','c','d','e','f'].map(k=>w.m[k])]:[])])},
     r(f,b){const P=fgPos(f),w=parseFloat(gcs(f).strokeWidth)||0,e=(P[0]==='out'?w/2:P[0]==='mid'?0:-w/2)+fgL(f.parentNode,+P[1]||0);return[b.x-e,b.y-e,max(0,b.w+2*e),max(0,b.h+2*e)].map(fc)},
-    place(f,t,b){const r=this.r(f,b);sa(f,'transform',null);RN.forEach((n,i)=>sa(f,n,r[i]))},
-    read(f,t,b){const r=this.r(f,b);(f.hasAttribute('transform')||RN.some((n,i)=>!fgEq(f.getAttribute(n),r[i])))&&(fgOff(f),FG.m='A frame moved on its own no longer follows its panel; it is a plain rectangle now')}},
+    place(f,t,b){const w=this.wb(f,t);if(w){fgTr(f,w.m);RN.forEach((n,i)=>sa(f,n,fc([w.q.x,w.q.y,w.q.w,w.q.h][i])));return}const r=this.r(f,b);sa(f,'transform',null);RN.forEach((n,i)=>sa(f,n,r[i]))},
+    read(f,t,b){const w=this.wb(f,t),r=w?[w.q.x,w.q.y,w.q.w,w.q.h].map(fc):this.r(f,b),m=w&&lm(f),mismatch=w?['a','b','c','d','e','f'].some(k=>!fgEq(String(m[k]),String(w.m[k]))):f.hasAttribute('transform');(mismatch||RN.some((n,i)=>!fgEq(f.getAttribute(n),r[i])))&&(fgOff(f),FG.m='A frame moved on its own no longer follows its panel; it is a plain rectangle now')}},
   bar:{box:(f,[t])=>{const i=fgImg(t),b=i&&fgBox(i,f.parentNode),c=b&&tb(fgCR(i),ctm(f.parentNode).inverse().multiply(ctm(i)));if(!c)return b;
       // the picture shown, not its element box: preserveAspectRatio can letterbox it inside that box
       const x=max(b.x,c.x),y=max(b.y,c.y),X=min(b.x+b.w,c.x+c.w),Y=min(b.y+b.h,c.y+c.h);return X>x&&Y>y?rb(x,y,X-x,Y-y):b},
