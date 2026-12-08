@@ -15,7 +15,12 @@
 Stage 1 merged to main as 18087b7 following successful cloud regression. Stage 2 initial matrix implementation passed full Stage 1 and Stage 2 browser regression in run 47994902801; filename matching and ROI/calibration enhancements have separate regression coverage. Check the Actions status for the latest commit before merging.
 
 ## Remaining Stage 2 work
-- Fluorescence channel LUT/range controls, registered channel merging and source links for merged images. Current workspace accepts prepared single-channel and merge images; existing main editor FigKit supports manual channel merge.
+- Stage 2.10 implemented shared per-column linear RGB LUT/range mapping and additive Merge for explicitly co-registered single-channel TIFF/8-bit grayscale PNG. Rejects unequal sizes, ROI/calibration and mixed bit depth within each column; does not overwrite independent Merge images. Matrix and Figure project source IDs include derived images plus original parent files. Automated pixel/provenance/round-trip tests added; full browser CI must pass before claiming completion.
 - Low/high magnification paired view and linked inset generation inside the matrix workflow; existing core editor has inset tools.
 - Native vector FlowJo SVG/PDF plot import/axis styling inside specialized flow layout; current matrix supports exported raster plots only. Main editor supports general SVG/PDF imports.
 - Fine-grained text overflow/figure quality checks, real microscope/FlowJo datasets, independent TIFF reader checks, and performance stress tests. No EXE or TBtools binary build in this stage.
+
+## Distribution direction (proposal; not packaged yet)
+- Keep the browser-based implementation as the shared core; prioritize a local offline HTML distribution. The current matrix and WB workspaces use companion files, so distributing app.html alone is insufficient. A self-contained build or ZIP with all local dependencies needs offline browser verification.
+- Consider an optional lightweight Windows desktop wrapper using the system WebView2 runtime only after browser acceptance. Avoid two independent processing implementations. No EXE is produced by Stage 2.
+- Release gates: test offline opening, source project round-trip, full-resolution raster output, editable vector export and large figures. Preserve upstream GPL-3.0-or-later notices and applicable third-party licenses; provide corresponding source when required.
