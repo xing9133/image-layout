@@ -15,7 +15,7 @@ const fs=require('node:fs/promises'),assert=require('node:assert/strict'),{creat
  await page.locator('#cx').fill('999');await page.locator('#cx').dispatchEvent('change');assert.equal(await page.locator('#cx').inputValue(),'40');assert.equal(await page.locator('#cw').inputValue(),'40');assert.equal(await page.locator('#ch').inputValue(),'10');
  await page.locator('#canvas').focus();await page.keyboard.press('ArrowLeft');assert.equal(await page.locator('#cx').inputValue(),'39');
  await page.locator('#fileList .file').first().click();await page.locator('#protein').fill('Test protein');
- await page.locator('#conditions').fill('Treatment | + - + -');
+ await page.locator('#conditions').fill('Treatment | + - + -');await page.locator('#spliceMarks').fill('50');await page.locator('#spliceNote').fill('Fixture boundary; annotation only');
  await page.waitForFunction(()=>document.querySelector('#preview svg')?.textContent.includes('Test protein'));
  const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#saveProject').click()]);
  const saved=await fs.readFile(await download.path());const project=JSON.parse(saved);
@@ -27,9 +27,9 @@ const fs=require('node:fs/promises'),assert=require('node:assert/strict'),{creat
  assert.equal(await page.locator('#conditions').inputValue(),'Treatment | + - + -');assert.equal(await page.locator('#cropMode').inputValue(),'fixed');assert(await page.locator('#cw').isDisabled());
  const [svgDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#export').click()]);
  const svg=await fs.readFile(await svgDownload.path(),'utf8');
- assert(svg.includes('clipPath'));assert(svg.includes('Test protein'));assert(!svg.includes('preserveAspectRatio="none"'));
+ assert(svg.includes('data-wb-splice="0.5"'));assert(svg.includes('Fixture boundary'));assert(svg.includes('clipPath'));assert(svg.includes('Test protein'));assert(!svg.includes('preserveAspectRatio="none"'));
  assert.deepEqual(errors,[]);
- console.log('PASS WB browser import, original-byte roundtrip, editable SVG export');
+ await page.locator('#duplicateCrop').click();assert.equal(await page.locator('#fileList .file').count(),3);await page.locator('#axisLock').selectOption('x');const x0=await page.locator('#cx').inputValue();await page.locator('#canvas').focus();await page.keyboard.press('ArrowRight');assert.equal(await page.locator('#cx').inputValue(),x0);await page.locator('#syncAxis').selectOption('y');await page.locator('#syncPosition').click();console.log('PASS WB browser import, original-byte roundtrip, editable SVG export, duplicate crop and axis lock');
  await page.goto('http://127.0.0.1:8765/app.html');
  // First-run What's New modal opens after a short delay; dismiss it through its real UI.
  await page.locator('#mWn[open]').waitFor({state:'visible',timeout:5000});await page.locator('#mWnOk').click();await page.locator('#mWn[open]').waitFor({state:'hidden'});
@@ -41,7 +41,7 @@ const fs=require('node:fs/promises'),assert=require('node:assert/strict'),{creat
  assert.equal(figure.format,'svguest-figure-project');
  assert.deepEqual(Buffer.from(figure.sources[0].data.split(',')[1],'base64'),raw);assert.equal(figure.sources[0].sha256,createHash('sha256').update(raw).digest('hex'));
  const [tiff]=await Promise.all([page.waitForEvent('download'),page.locator('[data-a="t300"]').evaluate(e=>e.click())]);
- const tif=await fs.readFile(await tiff.path());assert.equal(tif.readUInt16LE(0),0x4949);assert.equal(tif.readUInt16LE(2),42);
+ const tif=await fs.readFile(await tiff.path());assert.equal(tif.readUInt16LE(0),0x4949);assert.equal(tif.readUInt16LE(2),42);const [compressed]=await Promise.all([page.waitForEvent('download'),page.locator('[data-a="tz300"]').evaluate(e=>e.click())]);const packed=await fs.readFile(await compressed.path());function compression(buf){const off=buf.readUInt32LE(4);for(let i=0;i<buf.readUInt16LE(off);i++){const p=off+2+i*12;if(buf.readUInt16LE(p)===259)return buf.readUInt16LE(p+8)}}assert.equal(compression(packed),32773);assert.equal(compression(tif),1);
  assert.deepEqual(errors,[]);
  console.log('PASS main editor import, source project export and TIFF browser download');
  await page.locator('[data-a="wbStudio"]').evaluate(e=>e.click());const frame=page.frameLocator('#wbFrame');await frame.locator('#files').setInputFiles({name:'embedded-wb.png',mimeType:'image/png',buffer:raw});await frame.locator('#preview svg').waitFor();await frame.locator('#export').click();await page.waitForSelector('image[data-sci-source^="wb-"]',{state:'attached'});const [linked]=await Promise.all([page.waitForEvent('download'),page.locator('[data-a="sciSaveProject"]').evaluate(e=>e.click())]);const linkedProject=JSON.parse(await fs.readFile(await linked.path(),'utf8'));assert(linkedProject.sources.some(s=>s.id.startsWith('wb-')&&s.sha256===createHash('sha256').update(raw).digest('hex')));console.log('PASS embedded WB original linkage');
