@@ -1,0 +1,46 @@
+name: Publish portable 1.0.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/portable-release.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: portable-release-1-0-0
+  cancel-in-progress: false
+jobs:
+  linux:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/stage1-regression.yml
+  windows:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/stage5-windows.yml
+  publish:
+    needs: [linux, windows]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check immutable version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Version already exists; refusing to overwrite.'
+            exit 1
+          fi
+      - name: Build exact tested commit
+        run: |
+          python3 scripts/build_portable.py --out /tmp/portable-release
+          mkdir /tmp/release-files
+          cp /tmp/portable-release/scientific-figure-portable.zip /tmp/release-files/scientific-figure-portable-v1.0.0.zip
+          cd /tmp/release-files
+          sha256sum scientific-figure-portable-v1.0.0.zip > SHA256SUMS.txt
+      - name: Publish immutable version and checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0.0 /tmp/release-files/scientific-figure-portable-v1.0.0.zip /tmp/release-files/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "科研组图工作站 v1.0.0 / Scientific Figure Portable" --notes-file docs/release-v1.0.0.md
