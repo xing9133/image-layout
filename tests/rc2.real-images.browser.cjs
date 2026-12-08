@@ -100,6 +100,14 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
   await page.keyboard.press('Control+z');assert.deepEqual(await links(),{images:2,frames:2,linked:true,unique:true});
   await page.keyboard.press('Escape');
   pass('WB duplicate and delete include linked frames; undo restores original associations');
+  const cornerMatch=()=>page.evaluate(()=>{const e=root.querySelector('image[data-sci-source^="wb-"]'),f=[...root.querySelectorAll('[data-figkit="frame"]')].find(f=>fgT(f)[0]===e);if(!f)return Infinity;const c=lbox(e),r=f.getBBox(),a=ctm(e),b=ctm(f);const corners=q=>[[q.x,q.y],[q.x+q.width,q.y],[q.x+q.width,q.y+q.height],[q.x,q.y+q.height]];const p=corners({x:c.x,y:c.y,width:c.w,height:c.h}).map(([x,y])=>a.transformPoint({x,y})),q=corners(r).map(([x,y])=>b.transformPoint({x,y}));return Math.max(...p.map((v,i)=>Math.hypot(v.x-q[i].x,v.y-q[i].y)))});
+  await page.evaluate(()=>{const e=root.querySelector('image[data-sci-source^="wb-"]');ctx=e.parentNode;setSel([e]);const b=bbox(e);applyM(about(new DOMMatrix().rotate(27).scale(1.2),b.x+b.w/2,b.y+b.h/2));why='Regression rotate and scale';commit();view.focus()});
+  assert(await cornerMatch()<.015,'Rotated border must follow actual crop corners, not an axis-aligned box');
+  await page.keyboard.press('Control+z');assert(await cornerMatch()<.015);
+  await page.keyboard.press('Control+Shift+z');assert(await cornerMatch()<.015);
+  await page.keyboard.press('Control+z');await page.keyboard.press('Escape');
+  pass('WB linked border follows actual crop corners through rotate/scale and history');
+
   await page.locator('[data-a="assayMatrix"]').first().evaluate(e=>e.click());
   const matrix=page.frameLocator('#assayMatrixFrame');
   await matrix.locator('#rows').fill('Public sample');await matrix.locator('#cols').fill('RGB image');await matrix.locator('#build').click();
