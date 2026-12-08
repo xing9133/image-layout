@@ -9,7 +9,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
     const page=await context.newPage(),requests=[],errors=[];
     page.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url())});page.on('pageerror',e=>errors.push(e.message));
     const t=performance.now();
-    await page.goto(pathToFileURL(path.resolve('app.html')).href);
+    await page.goto(pathToFileURL(path.resolve('启动科研组图工作站.html')).href);
+    await page.waitForURL('**/system/app.html');
     await page.locator('#sciQuick').waitFor({state:'visible'});
     const toolbarReadyMs=performance.now()-t;
     const welcome=page.locator('#mWn[open]');
