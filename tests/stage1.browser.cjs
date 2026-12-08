@@ -31,6 +31,8 @@ const fs=require('node:fs/promises'),assert=require('node:assert/strict'),{creat
  assert.deepEqual(errors,[]);
  console.log('PASS WB browser import, original-byte roundtrip, editable SVG export');
  await page.goto('http://127.0.0.1:8765/app.html');
+ // First-run What's New modal opens after a short delay; dismiss it through its real UI.
+ await page.locator('#mWn[open]').waitFor({state:'visible',timeout:5000});await page.locator('#mWnOk').click();await page.locator('#mWn[open]').waitFor({state:'hidden'});
  await page.waitForSelector('[data-a="sciSaveProject"]',{state:'attached'});
  await page.locator('#mFile').setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:raw});
  await page.waitForSelector('image[data-sci-source]',{state:'attached'});
