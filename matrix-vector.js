@@ -1,6 +1,6 @@
 // Restricted, native SVG plot import. Unsupported constructs fail closed; never rasterize silently.
 const plotTags=new Set('svg g defs clipPath path rect circle ellipse line polyline polygon text tspan title desc'.split(' '));
-const plotAttrs=new Set('id viewBox width height x y x1 y1 x2 y2 cx cy r rx ry d points dx dy rotate transform clip-path clipPathUnits fill fill-rule fill-opacity stroke stroke-width stroke-opacity stroke-linecap stroke-linejoin stroke-miterlimit stroke-dasharray stroke-dashoffset opacity font-family font-size font-weight font-style text-anchor dominant-baseline alignment-baseline baseline-shift textLength lengthAdjust letter-spacing word-spacing vector-effect shape-rendering text-rendering stroke-miterlimit'.split(' '));
+const plotAttrs=new Set('id viewBox width height x y x1 y1 x2 y2 cx cy r rx ry d points dx dy rotate transform clip-path clipPathUnits fill fill-rule clip-rule fill-opacity stroke stroke-width stroke-opacity stroke-linecap stroke-linejoin stroke-miterlimit stroke-dasharray stroke-dashoffset opacity font-family font-size font-weight font-style text-anchor dominant-baseline alignment-baseline baseline-shift textLength lengthAdjust letter-spacing word-spacing vector-effect shape-rendering text-rendering stroke-miterlimit'.split(' '));
 const plotStyle=new Set('clip-path fill fill-rule fill-opacity stroke stroke-width stroke-opacity stroke-linecap stroke-linejoin stroke-miterlimit stroke-dasharray stroke-dashoffset opacity font-family font-size font-weight font-style text-anchor dominant-baseline alignment-baseline baseline-shift letter-spacing word-spacing vector-effect shape-rendering text-rendering'.split(' '));
 function plotSize(s){const m=String(s||'').trim().match(/^(\d+(?:\.\d+)?)(px|pt|mm|cm|in)?$/);if(!m)return NaN;return Number(m[1])*({px:1,pt:96/72,mm:96/25.4,cm:96/2.54,in:96}[m[2]||'px'])}
 function plotVectorParse(txt){
@@ -21,9 +21,18 @@ function plotVectorParse(txt){
   for(const e of r.querySelectorAll('clipPath'))if(e.hasAttribute('clip-path')||e.querySelector('[clip-path]'))throw Error('不支持嵌套裁剪');
   return {w:vb[2],h:vb[3],vb,root:r};
 }
-function plotVectorMarkup(plot,prefix,x,y,scale,source){
+function plotVectorMarkup(plot,prefix,x,y,scale,source,style={}){
   const root=plot.root.cloneNode(true),nodes=[root,...root.querySelectorAll('*')];
   for(const e of nodes){if(e.hasAttribute('id'))e.setAttribute('id',prefix+e.getAttribute('id'));const c=e.getAttribute('clip-path');if(c&&c!=='none')e.setAttribute('clip-path',c.replace('url(#','url(#'+prefix))}
+  // Work on the exported clone only. Never modify source data, labels or geometry.
+  const family=['Arial','Helvetica','Times New Roman'].includes(style.font)?style.font:null;
+  const size=Number.isFinite(style.pt)&&style.pt>=5&&style.pt<=16&&scale>0?style.pt*25.4/72/scale:null;
+  for(const t of root.querySelectorAll('text')){
+    if(t.closest('defs,clipPath'))continue;
+    if(family){t.setAttribute('font-family',family);for(const span of t.querySelectorAll('tspan'))span.setAttribute('font-family',family)}
+    let transformed=false;for(let p=t;p;p=p.parentElement){if(p.hasAttribute('transform')){transformed=true;break}}
+    if(size!==null&&!transformed&&!t.querySelector('tspan')&&!t.hasAttribute('textLength')&&!t.hasAttribute('lengthAdjust')&&!t.hasAttribute('rotate')&&!t.hasAttribute('dx')&&!t.hasAttribute('dy'))t.setAttribute('font-size',String(size));
+  }
   const ns='http://www.w3.org/2000/svg',outer=document.createElementNS(ns,'g'),g=document.createElementNS(ns,'g');outer.setAttribute('data-sci-source',source);outer.setAttribute('data-matrix-vector','true');outer.setAttribute('transform','translate('+x+' '+y+') scale('+scale+') translate('+(-plot.vb[0])+' '+(-plot.vb[1])+')');
   for(const a of [...root.attributes])if(plotAttrs.has(a.name)&&!['id','viewBox','width','height','x','y'].includes(a.name))g.setAttribute(a.name,a.value);
   const clip=document.createElementNS(ns,'clipPath'),rect=document.createElementNS(ns,'rect'),defs=document.createElementNS(ns,'defs');clip.setAttribute('id',prefix+'__boundary');if(nodes.some(e=>e.getAttribute('id')===prefix+'__boundary'))throw Error('SVG ID conflicts with reserved plot boundary');for(const [i,k] of ['x','y','width','height'].entries())rect.setAttribute(k,plot.vb[i]);clip.appendChild(rect);defs.appendChild(clip);outer.appendChild(defs);const boundary=document.createElementNS(ns,'g');boundary.setAttribute('clip-path','url(#'+prefix+'__boundary)');while(root.firstChild)g.appendChild(root.firstChild);boundary.appendChild(g);outer.appendChild(boundary);return new XMLSerializer().serializeToString(outer);
