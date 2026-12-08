@@ -31,6 +31,10 @@ assert.equal(await page.locator('image[data-sci-source^="matrix-"]').count(),1);
 
 const groupBoxes=await page.locator('[data-sci-workspace]').evaluateAll(groups=>groups.map(e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height,placement:e.getAttribute('data-sci-placement')}}));
 assert.equal(groupBoxes.length,3);
+const wbBackgrounds=await page.locator('[data-sci-workspace="wb"] > rect:first-child').evaluateAll(es=>es.map(e=>({w:e.getAttribute('width'),h:e.getAttribute('height')})));
+assert.equal(wbBackgrounds.length,2);
+assert(wbBackgrounds.every(b=>Number(b.w)>0&&Number(b.h)>0&&!b.w.includes('%')&&!b.h.includes('%')));
+
 for(let i=0;i<groupBoxes.length;i++){const a=groupBoxes[i];assert(['inside','outside'].includes(a.placement),JSON.stringify(a));for(let j=i+1;j<groupBoxes.length;j++){const b=groupBoxes[j],overlap=Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));assert(overlap<1,JSON.stringify({a,b,overlap}));}}
 console.log('PASS mixed workspace group non-overlap',JSON.stringify(groupBoxes));
 
