@@ -69,7 +69,7 @@ async function tifInf(s){
   return new Uint8Array(await r.arrayBuffer())
 }
 // tifRead(f): {w,h,px (RGBA),tn (a note on what was changed or left out)}; errors it makes itself carry .own
-async function tifRead(f){
+async function tifRead(f,keepSamples=false){
   const bad=m=>Object.assign(Error(`${f.name}: ${m}`),{own:1})
   const b=new Uint8Array(await f.arrayBuffer())
   const d=new DataView(b.buffer)
@@ -174,7 +174,7 @@ async function tifRead(f){
     for(let p=d.getUint32(ifd+2+cnt*12,le);p&&pg<1e4;p=d.getUint32(p+2+d.getUint16(p,le)*12,le))pg++
   }catch(_){}
   if(pg>1)nt.push(`only page 1 of ${pg}`)
-  return{w,h,px,tn:nt.length?' · '+nt.join(' · '):''}
+  return{w,h,px,tn:nt.length?' · '+nt.join(' · '):'',...(keepSamples?{samples:S,bps,spp,ph,pages:pg}: {})}
 }
 async function tifPng(f){
   try{
