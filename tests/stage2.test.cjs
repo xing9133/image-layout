@@ -35,7 +35,13 @@ const original={id:'a',w:2,h:2},derived={w:2,h:2,recipe:{kind:'channel',parents:
 assert(fl.fluorescenceRecipeValid(derived,[original]));assert(!fl.fluorescenceRecipeValid(derived,[]));assert(!fl.fluorescenceRecipeValid({...derived,w:3},[original]));assert(!fl.fluorescenceRecipeValid({...derived,recipe:{...derived.recipe,profiles:[{color:5,range:[0,255]}]}},[original]));
 console.log('PASS fluorescence shared windows, additive merge and provenance validation');
 
-const insetCode=html.slice(html.indexOf('function validROI('),html.indexOf('function resolveCell('))+html.slice(html.indexOf('function insetValid('),html.indexOf(" $('makeInset').onclick".trim()));
+const insetCode=html.slice(html.indexOf('function validROI('),html.indexOf('function resolveCell('))+html.slice(html.indexOf('function insetValid('),html.indexOf("$('linkHigh').onclick"));
 const insetValid=vm.runInNewContext(insetCode+'\ninsetValid');
 const pa={id:'a',w:100,h:80},pr={x:10,y:20,w:30,h:40},pc={low:'a',high:'a'},po={high:{insetOf:'low',roi:pr,pixel:1},low:{pixel:1}};
 assert(insetValid('high',po,pc,[pa],0));assert(!insetValid('high',po,{low:'b',high:'a'},[pa],0));assert(!insetValid('high',{...po,low:{pixel:2}},pc,[pa],0));assert(!insetValid('high',{...po,low:{pixel:1,roi:pr}},pc,[pa],0));assert(!insetValid('high',{...po,high:{...po.high,roi:{x:90,y:0,w:30,h:20}}},pc,[pa],0));console.log('PASS pathology inset source, ROI and calibration invariants');
+
+const connect=vm.runInNewContext(insetCode+'\ninsetConnect');
+assert.deepEqual(plain(connect({x:10,y:20,w:10,h:12,row:0,col:0},{x:40,y:15,w:30,h:40,row:0,col:1})),[[20,20,40,15],[20,32,40,55]]);
+assert.equal(connect({row:0,col:0},{row:0,col:2}).length,0);
+const independent={low:'a',high:'b'},p2={id:'b',w:80,h:60},indOpts={high:{insetOf:'low',insetMode:'independent',insetSourceId:'a',insetTargetId:'b',sourceROI:pr,pixel:.25}};
+assert(insetValid('high',indOpts,independent,[pa,p2],1));assert(!insetValid('high',{high:{...indOpts.high,pixel:null}},independent,[pa,p2],1));assert(!insetValid('high',{high:{...indOpts.high,insetSourceId:'other'}},independent,[pa,p2],1));console.log('PASS pathology independent image linkage and adjacent connector geometry');
