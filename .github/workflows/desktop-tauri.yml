@@ -31,11 +31,28 @@ jobs:
           Get-Item src-tauri/target/release/scientific-figure.exe | Select-Object Name,Length
       - name: Install test-only Playwright client
         run: npm install --no-save playwright@1.51.1
-      - name: Test compiled EXE using actual WebView2
+      - name: Install test-only privilege drop helper
         shell: pwsh
         run: |
-          node tests/desktop-webview.cjs src-tauri/target/release/scientific-figure.exe
+          choco install gsudo -y --no-progress
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Test compiled EXE using actual WebView2 at normal user integrity
+        shell: pwsh
+        run: |
+          # WebView2 150+ ignores environment-based CDP switches on elevated hosts.
+          # Run the existing release binary and test as the same user at Medium integrity.
+          $gsudo = Join-Path $env:ChocolateyInstall 'bin/gsudo.exe'
+          if (!(Test-Path $gsudo)) { $gsudo = (Get-Command gsudo.exe -ErrorAction Stop).Source }
+          & $gsudo --integrity Medium node tests/desktop-webview.cjs src-tauri/target/release/scientific-figure.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Upload diagnostic reports even if desktop test fails
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-diagnostics
+          path: desktop-report/
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Prepare candidate only after test success
         shell: pwsh
         run: |
