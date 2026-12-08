@@ -1,0 +1,263 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>svguest · WB 图片处理</title>
+<style>
+:root{font:14px/1.5 system-ui,"Segoe UI",sans-serif;color:#222;background:#f4f5f7;--line:#d9dde3;--blue:#2369d8;--muted:#697386}*{box-sizing:border-box}body{margin:0;height:100vh;display:grid;grid-template-rows:48px 1fr;overflow:hidden}header{display:flex;align-items:center;gap:12px;padding:0 16px;background:white;border-bottom:1px solid var(--line)}header b{font-size:15px}header span{color:var(--muted);font-size:12px}header .spacer{flex:1}button,.btn{border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 10px;color:#252a32;font:inherit;cursor:pointer}button:hover,.btn:hover{border-color:#9cabc2;background:#f8faff}button.primary{color:white;background:var(--blue);border-color:var(--blue)}button:disabled{opacity:.45;cursor:default}main{min-height:0;display:grid;grid-template-columns:250px minmax(350px,1fr) 290px;gap:12px;padding:12px}.pane{background:white;border:1px solid var(--line);border-radius:9px;min-height:0;overflow:auto}.left{display:flex;flex-direction:column}.section{padding:12px;border-bottom:1px solid #edf0f3}.section h3{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 8px}.files{display:flex;flex-direction:column;gap:4px;overflow:auto;min-height:100px}.file{display:flex;gap:7px;align-items:center;padding:7px 8px;border-radius:6px;cursor:pointer;font-size:12px;overflow:hidden}.file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.file:hover{background:#f4f7fb}.file.on{background:#e9f1ff;color:#174c9a}.file i{width:8px;height:8px;background:#93a1b4;border-radius:50%;flex:none}.file.on i{background:var(--blue)}.fields{display:grid;grid-template-columns:1fr 1fr;gap:7px}.field{display:flex;flex-direction:column;gap:3px;min-width:0}.field.full{grid-column:1/-1}.field label{font-size:11px;color:var(--muted)}input,select{min-width:0;width:100%;height:30px;padding:4px 7px;border:1px solid var(--line);border-radius:5px;font:inherit}input[type=number]{font-variant-numeric:tabular-nums}.actions{display:flex;flex-wrap:wrap;gap:6px}.small{font-size:11px;color:var(--muted)}.stage{display:flex;flex-direction:column;min-width:0}.stagebar{height:38px;padding:5px 9px;border-bottom:1px solid #edf0f3;display:flex;align-items:center;gap:8px}.stagebar .small{margin-left:auto}.canvaswrap{flex:1;min-height:0;overflow:auto;background:repeating-conic-gradient(#f0f1f3 0% 25%,#fafafa 0% 50%) 50%/18px 18px;display:grid;place-items:center;padding:22px}.canvas{position:relative;max-width:100%;max-height:100%;touch-action:none;box-shadow:0 2px 15px #0002;cursor:crosshair}.canvas img{display:block;max-width:min(100%,860px);max-height:calc(100vh - 130px);object-fit:contain;pointer-events:none;user-select:none}.crop{position:absolute;border:2px solid #ed3c53;background:#e93c5315;box-shadow:0 0 0 1px #fff8;pointer-events:none;min-width:2px;min-height:2px}.right{padding:12px;display:flex;flex-direction:column;gap:10px}.right h3{font-size:13px;margin:0}.preview{flex:1;min-height:100px;overflow:auto;border:1px solid var(--line);border-radius:6px;background:#fafafa;padding:8px}.preview svg{display:block;width:100%;height:auto}.empty{color:#8791a1;text-align:center;padding:36px 12px}.help{font-size:11px;color:var(--muted);line-height:1.55}.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);padding:7px 12px;border-radius:7px;background:#20242b;color:white;box-shadow:0 4px 18px #0003;display:none;z-index:4}
+@media(max-width:960px){body{height:auto;min-height:100vh;overflow:auto;grid-template-rows:48px auto}main{grid-template-columns:220px 1fr;grid-template-rows:minmax(360px,60vh) auto}.right{grid-column:1/-1;min-height:260px}.canvas img{max-height:54vh}}
+@media(max-width:620px){main{grid-template-columns:1fr;grid-template-rows:auto minmax(360px,55vh) auto}.left{max-height:380px}.right{grid-column:auto}}
+</style>
+<style>
+body.embedded{height:100dvh;min-height:0;overflow:hidden;grid-template-rows:minmax(0,1fr)}body.embedded main{height:100%;min-height:0;grid-template-rows:minmax(0,1fr);overflow:hidden}body.embedded .pane{height:100%;min-height:0;max-height:100%;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#8794a5 #e5e9ef;scrollbar-gutter:stable}body.embedded .left{overflow-y:scroll}body.embedded .left>.section{flex:0 0 auto}body.embedded .pane::-webkit-scrollbar{width:14px;display:block}body.embedded .pane::-webkit-scrollbar-track{background:#e5e9ef;border-radius:6px}body.embedded .pane::-webkit-scrollbar-thumb{background:#8794a5;border:3px solid #e5e9ef;border-radius:8px}body.embedded .pane::-webkit-scrollbar-thumb:hover{background:#687789}body.embedded>header{display:none}body.embedded main{grid-template-columns:minmax(165px,.85fr) minmax(150px,1fr) minmax(205px,1.1fr);grid-template-rows:1fr;gap:7px;padding:8px;overflow:auto}body.embedded .pane{border-radius:6px}body.embedded .canvas img{max-height:calc(100vh - 125px)}body.embedded #back{display:none}
+@media(max-width:960px){body.embedded main{grid-template-columns:minmax(155px,.9fr) minmax(140px,1fr) minmax(195px,1.1fr);grid-template-rows:1fr;gap:6px;padding:6px}body.embedded .canvas img{max-height:calc(100vh - 110px)}}
+</style>
+</head>
+<body>
+<header><b>WB 图片处理</b><span>原图导入 · 膜图裁剪 · 论文排版</span><i class="spacer"></i><button id="back">返回 svguest</button></header>
+<main>
+<aside class="pane left">
+ <section class="section"><h3>原始图像</h3><div class="actions"><label class="btn" for="files">添加 WB 图片…</label><input id="files" type="file" accept="image/*,.tif,.tiff" multiple hidden></div><div class="small" style="margin:8px 0">选择图片后，在中央原图上拖动框选膜图区域。原始文件不会被修改。</div><div id="fileList" class="files"></div></section>
+ <section class="section"><h3>当前面板标注</h3><div class="fields">
+  <div class="field full"><label>蛋白 / 基因名称</label><input id="protein" placeholder="例如 GAPDH"></div>
+  <div class="field"><label>分子量</label><input id="weight" placeholder="例如 36 kDa"></div><div class="field"><label>细胞系</label><input id="cell" placeholder="可选"></div>
+  <div class="field full"><label>实验日期</label><input id="date" type="date"></div>
+  <div class="field"><label>泳道数</label><input id="lanes" type="number" min="1" value="4"></div><div class="field"><label>膜图高度（mm）</label><input id="height" type="number" min="4" value="22"></div>
+  <div class="field full"><label>处理条件矩阵（每行：名称 | 每泳道的 +/−）</label><textarea id="conditions" rows="4" placeholder="处理 | + - + -\n抗体 | + + - -" style="width:100%;padding:6px;border:1px solid var(--line);border-radius:5px;font:12px/1.5 inherit;resize:vertical"></textarea><div class="small">可只输入 +− 组合，也可写“名称 | 组合”；空格和逗号可省略。每行符号数应与泳道数一致，自动对齐各泳道中心。</div></div>
+  <div class="field full"><label>分组括线（每行：组名 | 起始泳道-结束泳道）</label><textarea id="groups" rows="3" placeholder="对照 | 1-2\n处理组 | 3-4" style="width:100%;padding:6px;border:1px solid var(--line);border-radius:5px;font:12px/1.5 inherit;resize:vertical"></textarea><div class="small">组名自动居中，横线两端带短竖线；泳道编号从左到右、从 1 开始。</div></div>
+ </div></section>
+ <section class="section"><h3>裁剪区域（原图像素）</h3><div class="fields"><div class="field"><label>X</label><input id="cx" type="number" min="0" value="0"></div><div class="field"><label>Y</label><input id="cy" type="number" min="0" value="0"></div><div class="field"><label>宽</label><input id="cw" type="number" min="1" value="1"></div><div class="field"><label>高</label><input id="ch" type="number" min="1" value="1"></div></div><div class="actions" style="margin-top:8px"><button id="resetCrop">重置为整图</button><button id="remove">移除当前图片</button></div></section>
+</aside>
+<section class="pane stage"><div class="stagebar"><button id="fit">适合窗口</button><span class="small" id="imgInfo">尚未导入图像</span></div><div class="canvaswrap" id="canvaswrap"><div class="empty" id="empty">添加一张 WB 原图，然后在图像上拖动框选膜图区域。</div><div class="canvas" id="canvas" hidden><img id="source"><div class="crop" id="crop"></div></div></div></section>
+<aside class="pane right"><h3>排版预览</h3><div class="fields"><div class="field"><label>图宽（mm）</label><input id="figWidth" type="number" min="40" value="170"></div><div class="field"><label>面板间距（mm）</label><input id="gap" type="number" min="0" value="8"></div></div><div class="preview" id="preview"><div class="empty">导入并裁剪图像后预览</div></div><div class="actions"><button class="primary" id="export" disabled>导出为 SVG 并在 svguest 打开</button></div><div class="help">导出的 SVG 会嵌入原图裁剪视口和可编辑文字标注。可在 svguest 中继续调整、组合和导出。所有处理均在本地浏览器完成。</div><details style="font-size:11px;color:var(--muted);line-height:1.55"><summary style="cursor:pointer;color:#35445a;font-weight:600">WB 使用说明（点击展开）</summary><ol style="padding-left:18px;margin:6px 0"><li>导入图片，在原图上拖动裁剪膜条带；设置这张膜的泳道数。</li><li>条件矩阵每行对应一项处理。输入 <code>+-+-</code>，或写成 <code>处理 | + - + -</code>；符号数须与泳道数一致。</li><li>分组括线每行写一组，例如 <code>对照 | 1-2</code>。泳道从左向右编号，组名自动居中显示在括线上方。</li><li>检查预览后点击“导出为 SVG 并在 svguest 打开”。组内的图片、加减号、组名和线条均可在画布上继续编辑；需要分别选择时可取消编组。</li></ol><p>泳道中心按裁剪区域等距估算，裁剪时请覆盖泳道范围。其他功能说明可在 svguest 主界面点击“帮助”或按 ? 搜索。</p></details></aside>
+</main><div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);let panels=[],active=-1,drag=null,toastTimer=0;
+if(window.parent!==window){document.body.classList.add('embedded');$('export').textContent='Place / replace figure on canvas'}
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+function note(s){const t=$('toast');t.textContent=s;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',2600)}
+function current(){return panels[active]}
+ function syncFields(){const p=current();const ids=['protein','weight','cell','date','conditions','groups','lanes','height'];for(const k of ids)$(k).value=p?(p[k]??''):'';if(p){for(const [k,v] of Object.entries(p.crop))$('c'+k).value=Math.round(v);$('imgInfo').textContent=`${p.name} · ${p.w} × ${p.h} px · ${p.mime||'image'}`;$('source').src=p.url;$('canvas').hidden=false;$('empty').hidden=true}else{$('canvas').hidden=true;$('empty').hidden=false;$('imgInfo').textContent='尚未导入图像'}render()}
+function drawList(){const list=$('fileList');list.replaceChildren();panels.forEach((p,i)=>{const row=document.createElement('div');row.className='file'+(i===active?' on':'');row.innerHTML=`<i></i><span title="${esc(p.name)}">${esc(p.name)}</span>`;row.onclick=()=>{saveFields();active=i;syncFields()};list.append(row)});$('export').disabled=!panels.length}
+ function saveFields(){const p=current();if(!p)return;for(const k of ['protein','weight','cell','date','conditions','groups','lanes','height'])p[k]=$(k).value}
+const TIFN=new Set([256,257,258,259,262,273,277,278,279,284,317,320,322,323,324,325,338,339]); // the tags that are read
+const TIFS=[0,1,1,2,4,8,1,1,2,4,8,4,8]; // bytes per value of each tag type
+// tifLzw(s,n): TIFF's LZW (most significant bit first, codes grow one early) to n bytes
+function tifLzw(s,n){
+  const o=new Uint8Array(n)
+  const pre=new Int32Array(4096)
+  const suf=new Uint8Array(4096)
+  const fc=new Uint8Array(4096)
+  const len=new Uint16Array(4096)
+  for(let c=0;c<256;c++){
+    suf[c]=c
+    fc[c]=c
+    len[c]=1
+  }
+  let q=0,i=0,acc=0,nb=0,sz=9,nx=258,old=-1
+  while(q<n){
+    while(nb<sz&&i<s.length){
+      acc=acc<<8|s[i++]
+      nb+=8
+    }
+    if(nb<sz)break
+    const c=acc>>(nb-sz)&((1<<sz)-1)
+    nb-=sz
+    acc&=(1<<nb)-1
+    if(c===257)break
+    if(c===256){
+      sz=9
+      nx=258
+      old=-1
+      continue
+    }
+    if(old>=0&&nx<4096){
+      pre[nx]=old
+      suf[nx]=c<nx?fc[c]:fc[old]
+      fc[nx]=fc[old]
+      len[nx]=len[old]+1
+      nx++
+      if(nx>=(1<<sz)-1&&sz<12)sz++
+    }
+    if(c>=nx)break
+    let p=q+len[c]
+    for(let x=c;p>q;x=pre[x])o[--p]=suf[x]
+    q+=len[c]
+    old=c
+  }
+  return o
+}
+function tifPack(s,n){
+  const o=new Uint8Array(n)
+  let i=0,q=0
+  while(q<n&&i<s.length){
+    const h=s[i++]<<24>>24
+    if(h>=0){
+      const m=Math.min(h+1,n-q)
+      o.set(s.subarray(i,i+m),q)
+      i+=h+1
+      q+=h+1
+    }else if(h>-128){
+      o.fill(s[i++],q,q+1-h)
+      q+=1-h
+    }
+  }
+  return o
+}
+async function tifInf(s){
+  const r=new Response(new Blob([s]).stream().pipeThrough(new DecompressionStream('deflate')))
+  return new Uint8Array(await r.arrayBuffer())
+}
+// tifRead(f): {w,h,px (RGBA),tn (a note on what was changed or left out)}; errors it makes itself carry .own
+async function tifRead(f){
+  const bad=m=>Object.assign(Error(`${f.name}: ${m}`),{own:1})
+  const b=new Uint8Array(await f.arrayBuffer())
+  const d=new DataView(b.buffer)
+  const le=b[0]===73
+  const mg=b.length>8?d.getUint16(2,le):0
+  if(mg===43)throw bad('BigTIFF is not supported; save it as an ordinary TIFF or PNG')
+  if(mg!==42||b[0]!==b[1]||!le&&b[0]!==77)throw bad('not a TIFF file')
+  const T={}
+  const ifd=d.getUint32(4,le)
+  const cnt=d.getUint16(ifd,le)
+  for(let k=0;k<cnt;k++){
+    const e=ifd+2+k*12
+    const tag=d.getUint16(e,le)
+    if(!TIFN.has(tag))continue
+    const ty=d.getUint16(e+2,le)
+    const n=d.getUint32(e+4,le)
+    const p=n*(TIFS[ty]||1)>4?d.getUint32(e+8,le):e+8
+    const v=[]
+    for(let i=0;i<n;i++){
+      if(ty===3)v.push(d.getUint16(p+2*i,le))
+      else if(ty===4)v.push(d.getUint32(p+4*i,le))
+      else v.push(b[p+i])
+    }
+    T[tag]=v
+  }
+  const g=(t,v)=>T[t]?T[t][0]:v
+  const w=g(256),h=g(257),bps=g(258,1),spp=g(277,1),comp=g(259,1),pr=g(317,1)
+  const ph=g(262,spp>=3?2:1)
+  if(!w||!h)throw bad('no picture found')
+  if(w*h>6e7)throw bad(`too large (${w} 脳 ${h} px); shrink it first`)
+  if(g(284,1)!==1)throw bad('separate colour planes are not supported')
+  if(g(339,1)!==1)throw bad('float and signed TIFF are not supported')
+  if(bps!==8&&bps!==16)throw bad(`${bps}-bit samples are not supported; save it as 8 or 16 bit`)
+  if(ph>3)throw bad(`${{5:'CMYK',6:'YCbCr',8:'Lab'}[ph]||'this'} colour model is not supported; convert it to RGB`)
+  if(ph===3&&(bps!==8||!T[320]))throw bad('this palette is not supported')
+  if(pr!==1&&pr!==2)throw bad('this predictor is not supported')
+  if(![1,5,8,32946,32773].includes(comp))throw bad(`compression ${comp} is not supported; save it uncompressed, or with LZW or ZIP`)
+  const tile=!!T[322]
+  const cw=tile?T[322][0]:w
+  const ch=tile?T[323][0]:Math.min(g(278,h),h)
+  const off=T[tile?324:273]
+  const bc=T[tile?325:279]
+  const across=Math.ceil(w/cw)
+  const nc=across*Math.ceil(h/ch)
+  if(!off||!bc||off.length<nc)throw bad('the strip or tile table is damaged')
+  const m=bps===8?255:65535
+  const rowB=cw*spp*(bps>>3)
+  const S=new Uint16Array(w*h*spp)
+  for(let i=0;i<nc;i++){
+    const x0=i%across*cw
+    const y0=Math.floor(i/across)*ch
+    const rows=tile?ch:Math.min(ch,h-y0)
+    if(off[i]+bc[i]>b.length)throw bad('the file is cut short')
+    let raw=b.subarray(off[i],off[i]+bc[i])
+    if(comp===5)raw=tifLzw(raw,rows*rowB)
+    else if(comp===32773)raw=tifPack(raw,rows*rowB)
+    else if(comp!==1)raw=await tifInf(raw)
+    const v=new Uint16Array(rows*cw*spp)
+    if(bps===8){
+      v.set(raw.subarray(0,v.length))
+    }else{
+      const dv=new DataView(raw.buffer,raw.byteOffset,raw.byteLength)
+      const nv=Math.min(v.length,raw.byteLength>>1)
+      for(let k=0;k<nv;k++)v[k]=dv.getUint16(2*k,le)
+    }
+    if(pr===2){
+      for(let y=0;y<rows;y++){
+        const e=(y+1)*cw*spp
+        for(let k=y*cw*spp+spp;k<e;k++)v[k]=(v[k]+v[k-spp])&m
+      }
+    }
+    const cx=Math.min(cw,w-x0)
+    for(let y=0;y<rows&&y0+y<h;y++)S.set(v.subarray(y*cw*spp,(y*cw+cx)*spp),((y0+y)*w+x0)*spp)
+  }
+  let mx=255
+  if(bps===16){
+    mx=1
+    for(let k=0;k<S.length;k++)if(S[k]>mx)mx=S[k]
+  }
+  const sc=255/mx
+  const cm=T[320]
+  const cs=ph===2?3:1
+  const al=!!T[338]&&T[338][0]>0&&spp>cs
+  const px=new Uint8ClampedArray(w*h*4)
+  for(let i=0,k=0,o=0;i<w*h;i++,k+=spp,o+=4){
+    if(ph===3){
+      px[o]=cm[S[k]]>>8
+      px[o+1]=cm[256+S[k]]>>8
+      px[o+2]=cm[512+S[k]]>>8
+    }else if(ph===2){
+      px[o]=S[k]*sc
+      px[o+1]=S[k+1]*sc
+      px[o+2]=S[k+2]*sc
+    }else{
+      const y=ph===0?255-S[k]*sc:S[k]*sc
+      px[o]=y
+      px[o+1]=y
+      px[o+2]=y
+    }
+    px[o+3]=al?S[k+cs]*sc:255
+  }
+  const nt=[]
+  if(bps===16)nt.push(`16-bit values 0鈥?{mx} scaled to 8 bit`)
+  let pg=1
+  try{
+    for(let p=d.getUint32(ifd+2+cnt*12,le);p&&pg<1e4;p=d.getUint32(p+2+d.getUint16(p,le)*12,le))pg++
+  }catch(_){}
+  if(pg>1)nt.push(`only page 1 of ${pg}`)
+  return{w,h,px,tn:nt.length?' 路 '+nt.join(' 路 '):''}
+}
+async function tifPng(f){
+  try{
+    const r=await tifRead(f)
+    const c=(()=>{const c=document.createElement('canvas');c.width=r.w;c.height=r.h;return c})()
+    c.getContext('2d').putImageData(new ImageData(r.px,r.w,r.h),0,0)
+    const png=await new Promise(ok=>c.toBlob(ok,'image/png'))
+    if(!png)throw Object.assign(Error(`${f.name}: too large to convert here`),{own:1})
+    return Object.assign(new File([png],f.name,{type:'image/png'}),{tn:r.tn})
+  }catch(e){
+    throw e.own?e:Error(`${f.name}: ${e.name==='RangeError'?'damaged, or too large to open here':'damaged or not a normal TIFF'}`)
+  }
+}
+// 鈺愨晲 06 Export 鈺愨晲鈺愨晲
+// outName stamps names (_YYMMDD_HHMMSS, old stamps stripped); png() renders on white and writes the dpi
+// (pHYs, JFIF); pdf() prints a hidden iframe.
+// stamp(t): YYMMDD_HHMMSS in local time; outName(ext,tag): name[_tag]_stamp.ext, lower case
+
+$('files').onchange=async e=>{for(const f of e.target.files){try{const imageFile=/\.tiff?$/i.test(f.name)?await tifPng(f):f;const bmp=await createImageBitmap(imageFile);if(bmp.width*bmp.height>160e6){note(`${f.name} 像素过大，未导入`);bmp.close();continue}const url=URL.createObjectURL(imageFile);panels.push({name:f.name,url,mime:imageFile.type,w:bmp.width,h:bmp.height,blob:imageFile,crop:{x:0,y:0,w:bmp.width,h:bmp.height},protein:'',weight:'',cell:'',date:'',groups:'',lanes:4,height:22});bmp.close();if(imageFile!==f&&imageFile.tn)note(`${f.name}: TIFF rendered for figure display${imageFile.tn}`)}catch(err){note(`无法解码 ${f.name}：请先转换为 PNG、JPEG 或浏览器支持的图像格式。`)}}if(panels.length){active=panels.length-1;syncFields();drawList()}e.target.value=''};
+$('canvaswrap').addEventListener('dragover',e=>e.preventDefault());$('canvaswrap').addEventListener('drop',e=>{e.preventDefault();const fs=[...(e.dataTransfer?.files||[])].filter(f=>f.type.startsWith('image/')||/\.tiff?$/i.test(f.name));if(!fs.length)return;const dt=new DataTransfer();fs.forEach(f=>dt.items.add(f));$('files').files=dt.files;$('files').dispatchEvent(new Event('change'))});
+ for(const id of ['protein','weight','cell','date','conditions','groups','lanes','height','figWidth','gap'])$(id).addEventListener('input',()=>{saveFields();render()});
+for(const id of ['cx','cy','cw','ch'])$(id).addEventListener('change',()=>{const p=current();if(!p)return;const c=p.crop;c.x=clamp(+$('cx').value,0,p.w-1);c.y=clamp(+$('cy').value,0,p.h-1);c.w=clamp(+$('cw').value,1,p.w-c.x);c.h=clamp(+$('ch').value,1,p.h-c.y);syncCrop();render()});function clamp(x,a,b){return Math.max(a,Math.min(b,x))}
+function syncCrop(){const p=current();if(!p)return;const im=$('source'),r=im.getBoundingClientRect(),box=$('crop'),c=p.crop;if(!r.width||!r.height)return;box.style.left=(c.x/p.w*r.width)+'px';box.style.top=(c.y/p.h*r.height)+'px';box.style.width=(c.w/p.w*r.width)+'px';box.style.height=(c.h/p.h*r.height)+'px';for(const [k,v] of Object.entries(c))$('c'+k).value=Math.round(v)}$('source').onload=syncCrop;new ResizeObserver(syncCrop).observe($('source'));
+$('canvas').addEventListener('pointerdown',e=>{if(!current())return;const im=$('source'),r=im.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;const p=current(),x=clamp((e.clientX-r.left)/r.width*p.w,0,p.w-1),y=clamp((e.clientY-r.top)/r.height*p.h,0,p.h-1);drag={x,y};$('canvas').setPointerCapture(e.pointerId);p.crop={x,y,w:1,h:1}});$('canvas').addEventListener('pointermove',e=>{if(!drag)return;const p=current(),r=$('source').getBoundingClientRect(),x=clamp((e.clientX-r.left)/r.width*p.w,0,p.w),y=clamp((e.clientY-r.top)/r.height*p.h,0,p.h);p.crop={x:Math.floor(Math.min(drag.x,x)),y:Math.floor(Math.min(drag.y,y)),w:Math.max(1,Math.ceil(Math.abs(x-drag.x))),h:Math.max(1,Math.ceil(Math.abs(y-drag.y)))};syncCrop()});$('canvas').addEventListener('pointerup',()=>{drag=null;render()});
+$('resetCrop').onclick=()=>{const p=current();if(p){p.crop={x:0,y:0,w:p.w,h:p.h};syncCrop();render()}};$('remove').onclick=()=>{if(active<0)return;URL.revokeObjectURL(panels[active].url);panels.splice(active,1);active=Math.min(active,panels.length-1);drawList();syncFields()};
+  function parseRows(s){return String(s||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(line=>{const a=line.split(/[|\t]/),first=(a.shift()||'').trim(),rest=a.join(' ').trim(),bare=/^[+−\-\s,，]+$/.test(first),label=bare?'':first,raw=bare?first:rest,tokens=(raw.match(/[+−-]/g)||[]).map(x=>x==='−'?'-':x);return{label,values:tokens}})}
+  function matrixError(){saveFields();for(const p of panels){const n=Math.max(1,+p.lanes||1);for(const [i,r] of parseRows(p.conditions).entries())if(r.values.length!==n)return `${p.name}：第 ${i+1} 行有 ${r.values.length} 个符号，但泳道数为 ${n}。请补齐或修改后再放入画布。`}return ''}
+ function parseGroups(s,lanes){return String(s||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(line=>{const a=line.split(/[|\t]/),label=(a.shift()||'').trim(),m=(a.join(' ').match(/(\d+)\s*[-–—]\s*(\d+)/)||[]);if(!label||!m)return null;const start=+m[1],end=+m[2];return start>=1&&end>=start&&end<=lanes?{label,start,end}:null}).filter(Boolean)}
+ function makeSvg(){saveFields();if(!panels.length)return '';const width=Math.max(40,+$('figWidth').value||170),gap=Math.max(0,+$('gap').value||0),left=27,right=3,top=4,bottom=4,memW=width-left-right;let y=top,items=[];for(const p of panels){const c=p.crop,mh=Math.max(4,+p.height||22),mw=memW,title=[p.protein,p.weight].filter(Boolean).join('  '),sub=[p.cell,p.date].filter(Boolean).join(' · '),lanes=Math.max(1,+p.lanes||1),conditions=parseRows(p.conditions).map(r=>({...r,values:r.values.slice(0,lanes)})),groups=parseGroups(p.groups,lanes),head=title?5.5:0,subh=sub?4:0,matrixH=conditions.length?conditions.length*3.1+1:0,groupH=groups.length?groups.length*4.4+1:0,annotH=matrixH+groupH,lh=mh+head+subh+annotH+2;items.push({p,y,mw,mh,title,sub,conditions,groups,lanes,head,subh,matrixH,groupH,annotH,lh});y+=lh+gap}const H=y-gap+bottom;
+return {width,height:H,items}}
+ async function svgText(){const layout=makeSvg();if(!layout)return '';const {width,height,items}=layout;let out=[`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}mm" height="${height}mm" viewBox="0 0 ${width} ${height}">`,`<rect width="100%" height="100%" fill="white"/>`];for(const it of items){const {p,y,mw,mh,title,sub,conditions,groups,lanes,head,matrixH,groupH,annotH}=it,c=p.crop;const data=await new Promise((ok,no)=>{const r=new FileReader;r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(p.blob)});const tx=(x,yy,text,size=2.8,anchor='start',weight='normal')=>`<text x="${x}" y="${yy}" font-family="Arial,sans-serif" font-size="${size}" text-anchor="${anchor}" font-weight="${weight}" fill="#111">${esc(text)}</text>`;if(title)out.push(tx(0,y+3.5,title,3.1,'start','600'));if(sub)out.push(tx(width,y+3.5,sub,2.5,'end'));const iy=y+head+annotH;out.push(`<svg x="${27}" y="${iy}" width="${mw}" height="${mh}" viewBox="${c.x} ${c.y} ${c.w} ${c.h}" preserveAspectRatio="none"><image x="0" y="0" width="${p.w}" height="${p.h}" href="${data}"/></svg>`);out.push(`<rect x="27" y="${iy}" width="${mw}" height="${mh}" fill="none" stroke="#222" stroke-width=".22"/>`);const laneW=mw/lanes;groups.forEach((g,i)=>{const gy=y+head+i*4.4+2.1,x1=27+(g.start-1)*laneW+laneW*.12,x2=27+g.end*laneW-laneW*.12;out.push(tx((x1+x2)/2,gy-1.1,g.label,2.5,'middle'));out.push(`<path d="M${x1},${gy}v1h${x2-x1}v-1" fill="none" stroke="#222" stroke-width=".2"/>`)});conditions.forEach((row,ri)=>{const cy=y+head+groupH+ri*3.1+2.2;if(row.label)out.push(tx(25,cy,row.label,2.2,'end'));row.values.forEach((v,i)=>out.push(tx(27+(i+.5)*laneW,cy,v,2.6,'middle','600')))})
+}out.push('</svg>');return out.join('')}
+function render(){saveFields();if(!panels.length){$('preview').innerHTML='<div class="empty">导入并裁剪图像后预览</div>';return}svgText().then(s=>$('preview').innerHTML=s).catch(e=>note('生成预览失败：'+e.message))}
+ $('export').onclick=async()=>{if(!panels.length)return;const issue=matrixError();if(issue){note(issue);return}try{const s=await svgText();if(window.parent!==window){window.parent.postMessage({type:'svguest-wb-import',svg:s},'*');return}const blob=new Blob([s],{type:'image/svg+xml;charset=utf-8'}),a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download='WB-figure.svg';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);note('SVG exported; open it in svguest to continue editing')}catch(e){note('Export failed: '+e.message)}};
+window.addEventListener('message',e=>{if(e.source!==window.parent||e.data?.type!=='svguest-wb-imported')return;note(e.data.ok?'WB figure updated on the current svguest canvas':`Could not update canvas: ${e.data.error||'unknown error'}`)});
+$('back').onclick=()=>{if(history.length>1)history.back();else location.href='app.html'};$('fit').onclick=()=>syncCrop();
+</script>
+</body></html>
+
+
+
+
