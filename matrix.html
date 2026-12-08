@@ -2,7 +2,28 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>科研实验矩阵工作台</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,Arial,sans-serif;color:#243247;background:#f3f5f8}header{padding:12px 20px;background:white;border-bottom:1px solid #dce2e8;display:flex;align-items:center;gap:14px;flex-wrap:wrap}header b{font-size:18px}main{display:grid;grid-template-columns:minmax(265px,340px) 1fr;gap:16px;padding:16px;min-height:calc(100vh - 65px)}aside,.work{background:white;border:1px solid #dce2e8;border-radius:10px;padding:16px;min-width:0}h2{font-size:15px;margin:0 0 8px}section{margin-bottom:18px;border-bottom:1px solid #e8ebef;padding-bottom:15px}label{display:block;font-size:12px;color:#546579;margin:5px 0}input,select,textarea,button{font:inherit;border:1px solid #cbd5e1;border-radius:5px;background:white;color:inherit;padding:7px;max-width:100%}input:not([type=checkbox]),select,textarea{width:100%}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}.primary{background:#225dba;border-color:#225dba;color:white}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.hint{color:#64748b;font-size:12px;margin:6px 0}.warn{color:#995a0b}#status{white-space:pre-wrap;font-size:12px;padding:8px;background:#eef4fa;border-radius:5px}#assets{max-height:180px;overflow:auto;font-size:12px}#assets div{padding:5px;border-bottom:1px solid #edf0f3;overflow-wrap:anywhere}.matrix{overflow:auto;max-height:310px;margin:12px 0}table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:6px;border:1px solid #e0e5eb;min-width:95px}th{background:#f5f7fa;text-align:center}td select{font-size:12px;padding:5px}#preview{background:#e9eef4;padding:18px;display:flex;justify-content:center;align-items:flex-start;min-height:180px;overflow:auto}#preview svg{width:min(100%,850px);height:auto;box-shadow:0 1px 8px #0002;background:white}.work>h2{display:flex;justify-content:space-between}.badge{font-size:11px;font-weight:normal;color:#597087}@media(max-width:800px){main{grid-template-columns:1fr}}
-</style></head><body><header><b>实验专项组图工作台</b><span class="hint">原图 → 分组矩阵 → 实时预览 → 可编辑 Figure</span><a href="app.html" id="back">返回编辑器</a></header>
+</style><style>
+/* Stage 5.1: consistent local-only workstation chrome. */
+:root{accent-color:#2563b8}
+body{color:#233247;background:#eef2f7}
+header{background:#f8fafc;border-color:#dce3ed;padding:12px 18px}
+header b{font-size:16px;letter-spacing:.01em}
+header #back{margin-left:auto;text-decoration:none;color:#245aa4;font-size:13px;font-weight:600}
+aside,.work{border-color:#dce3ed;border-radius:10px;box-shadow:0 2px 6px #263b550b}
+h2{font-size:14px;color:#233247}
+label{color:#52647a}.hint{color:#52647a;line-height:1.65}
+button,input,select,textarea{border-radius:7px}
+button{font-weight:500}
+button:not(:disabled):hover{border-color:#2563b8}
+button.primary{background:#2563b8;border-color:#2563b8;color:#fff}
+button.primary:not(:disabled):hover{background:#1d4f97}
+:is(button,input,select,textarea,a):focus-visible{outline:2px solid #2563b8;outline-offset:2px}
+#preview{border-radius:8px;background:#dce3ec}
+#status{background:#e8eff9;color:#23456b;border-radius:7px}
+@media(min-width:801px){aside{align-self:start}.work{align-self:start}}
+@media(max-width:800px){main{padding:10px;gap:10px}header #back{margin-left:0}}
+</style>
+</head><body><header><b>实验专项组图工作台</b><span class="hint">原图 → 分组矩阵 → 实时预览 → 可编辑 Figure</span><a href="app.html" id="back">返回编辑器</a></header>
 <main><aside>
 <section><h2>1. 选择实验模板</h2><label for="template">实验类型</label><select id="template"><option value="if">免疫荧光 IF</option><option value="ihc">HE / IHC / Masson</option><option value="flow">流式图（SVG / PDF / 位图）</option><option value="prism">GraphPad Prism 统计图</option><option value="transwell">Transwell 迁移 / 侵袭</option><option value="scratch">划痕实验</option><option value="custom">自定义矩阵</option></select>
 <label for="rows">行标签（每行一组）</label><textarea id="rows" rows="3">Control
