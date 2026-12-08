@@ -28,6 +28,12 @@ for(const protein of ['Target one','Target two']){
 }
 assert.equal(await page.locator('image[data-sci-source^="wb-"]').count(),2);
 assert.equal(await page.locator('image[data-sci-source^="matrix-"]').count(),1);
+
+const groupBoxes=await page.locator('[data-sci-workspace]').evaluateAll(groups=>groups.map(e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height,placement:e.getAttribute('data-sci-placement')}}));
+assert.equal(groupBoxes.length,3);
+for(let i=0;i<groupBoxes.length;i++){const a=groupBoxes[i];assert(['inside','outside'].includes(a.placement),JSON.stringify(a));for(let j=i+1;j<groupBoxes.length;j++){const b=groupBoxes[j],overlap=Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));assert(overlap<1,JSON.stringify({a,b,overlap}));}}
+console.log('PASS mixed workspace group non-overlap',JSON.stringify(groupBoxes));
+
 const [mixedDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#sciQuick [data-quick="sciSaveProject"]').click()]);
 const mixed=JSON.parse(await fs.readFile(await mixedDownload.path(),'utf8'));
 assert(mixed.svg.includes('Target one')&&mixed.svg.includes('Target two'));
