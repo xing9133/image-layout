@@ -1,0 +1,55 @@
+name: Portable Windows acceptance
+on:
+  push:
+    branches: [stage2-assay-workspaces]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, msedge]
+    env:
+      BROWSER_CHANNEL: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm install --no-save playwright@1.51.1
+      - name: Build ZIP and verify extraction in a non-ASCII path with spaces
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP '科研 Figure Portable'
+          python scripts/build_portable.py --out "$out"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Offline browser acceptance
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP '科研 Figure Portable'
+          Set-Location (Join-Path $out 'verified/scientific-figure-portable')
+          node "$env:GITHUB_WORKSPACE/tests/stage2.offline.cjs"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Startup performance
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP '科研 Figure Portable'
+          $env:PERF_REPORT = Join-Path $env:RUNNER_TEMP 'performance.json'
+          Set-Location (Join-Path $out 'verified/scientific-figure-portable')
+          node "$env:GITHUB_WORKSPACE/tests/stage5.perf.cjs"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-${{ matrix.browser }}-performance
+          path: ${{ runner.temp }}/performance.json
+          if-no-files-found: error
+          retention-days: 14
