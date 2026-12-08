@@ -79,3 +79,9 @@ console.log('PASS PackBits scanline roundtrip and multi-strip TIFF offsets');
 const sa=wb.indexOf('function splicePositions('),sb=wb.indexOf('function lanePositions(',sa),splice=vm.runInNewContext(wb.slice(sa,sb)+'\nsplicePositions');
 assert.deepEqual(plain(splice('25, 75')),[.25,.75]);assert.deepEqual(plain(splice('')),[]);assert.equal(splice('50, 40'),null);assert.equal(splice('100'),null);
 console.log('PASS splice annotation coordinate validation');
+
+const layoutGeo=vm.runInNewContext(app.slice(app.indexOf('function sciLayoutGeometry('),app.indexOf('function sciLayoutPlan('))+'\nsciLayoutGeometry');
+const box=[{x:10,y:20,w:20,h:10},{x:90,y:40,w:10,h:20},{x:50,y:80,w:30,h:15}],opt={mode:'row',size:'w',target:20,gx:3,gy:4,cols:2,center:false};
+assert.deepEqual(plain(layoutGeo(box,opt)),[{s:1,w:20,h:10,x:10,y:20},{s:2,w:20,h:40,x:33,y:20},{s:2/3,w:20,h:10,x:56,y:20}]);
+const grid=layoutGeo(box,{...opt,mode:'grid',center:true});assert.equal(grid[0].y,35);assert.equal(grid[1].x,33);assert.equal(grid[2].y,64);assert.equal(grid[2].w/grid[2].h,2);
+assert.equal(layoutGeo(box,{...opt,mode:'right'})[0].x,80);assert.equal(layoutGeo(box,{...opt,mode:'top'})[2].y,20);assert.throws(()=>layoutGeo(box,{...opt,gx:-1}));assert.throws(()=>layoutGeo([{x:0,y:0,w:0,h:1}],opt));console.log('PASS Stage 3.5/3.6 layout geometry, exact spacing, proportional fit and alignment');
