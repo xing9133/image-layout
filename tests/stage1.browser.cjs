@@ -1,0 +1,42 @@
+const {chromium}=require('playwright');
+const fs=require('node:fs/promises'),assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+ const context=await browser.newContext({acceptDownloads:true});
+ const page=await context.newPage();
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:8765/wb.html');
+ const raw=Buffer.from(await page.evaluate(()=>{const c=document.createElement('canvas');c.width=80;c.height=20;const g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,80,20);g.fillStyle='black';g.fillRect(10,8,10,4);return c.toDataURL('image/png').split(',')[1]}),'base64');
+ await page.locator('#files').setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:raw});
+ await page.waitForSelector('#preview svg');
+ await page.locator('#protein').fill('Test protein');
+ await page.locator('#conditions').fill('Treatment | + - + -');
+ await page.waitForFunction(()=>document.querySelector('#preview svg')?.textContent.includes('Test protein'));
+ const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#saveProject').click()]);
+ const saved=await fs.readFile(await download.path());const project=JSON.parse(saved);
+ assert.equal(project.format,'svguest-wb-project');
+ assert.deepEqual(Buffer.from(project.panels[0].data.split(',')[1],'base64'),raw);
+ await page.reload();
+ await page.locator('#loadProject').setInputFiles({name:'fixture.wb.json',mimeType:'application/json',buffer:saved});
+ await page.waitForFunction(()=>document.querySelector('#protein').value==='Test protein'&&document.querySelector('#preview svg'));
+ assert.equal(await page.locator('#conditions').inputValue(),'Treatment | + - + -');
+ const [svgDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#export').click()]);
+ const svg=await fs.readFile(await svgDownload.path(),'utf8');
+ assert(svg.includes('clipPath'));assert(svg.includes('Test protein'));assert(!svg.includes('preserveAspectRatio="none"'));
+ assert.deepEqual(errors,[]);
+ console.log('PASS WB browser import, original-byte roundtrip, editable SVG export');
+ await page.goto('http://127.0.0.1:8765/app.html');
+ await page.waitForSelector('[data-a="sciSaveProject"]',{state:'attached'});
+ await page.locator('#mFile').setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:raw});
+ await page.waitForSelector('image[data-sci-source]',{state:'attached'});
+ const [figureDownload]=await Promise.all([page.waitForEvent('download'),page.locator('[data-a="sciSaveProject"]').evaluate(e=>e.click())]);
+ const figure=JSON.parse(await fs.readFile(await figureDownload.path(),'utf8'));
+ assert.equal(figure.format,'svguest-figure-project');
+ assert.deepEqual(Buffer.from(figure.sources[0].data.split(',')[1],'base64'),raw);
+ const [tiff]=await Promise.all([page.waitForEvent('download'),page.locator('[data-a="t300"]').evaluate(e=>e.click())]);
+ const tif=await fs.readFile(await tiff.path());assert.equal(tif.readUInt16LE(0),0x4949);assert.equal(tif.readUInt16LE(2),42);
+ assert.deepEqual(errors,[]);
+ console.log('PASS main editor import, source project export and TIFF browser download');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
