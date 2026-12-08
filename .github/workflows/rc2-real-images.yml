@@ -1,0 +1,51 @@
+name: RC2 public-image browser regression
+on:
+  push:
+    branches: [desktop-tauri]
+    paths:
+      - app.html
+      - wb.html
+      - matrix.html
+      - matrix-*.js
+      - tests/rc2.real-images.browser.cjs
+      - .github/workflows/rc2-real-images.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  real-images:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Download public test images (not bundled in app)
+        run: |
+          mkdir -p /tmp/figure-real-fixtures /tmp/figure-real-report
+          curl -fL --retry 3 --max-time 90 -A 'ScientificFigureTest/1.0 (https://github.com/xing9133/image-layout)' https://upload.wikimedia.org/wikipedia/commons/7/7f/Western_Blot.png -o /tmp/figure-real-fixtures/Western_Blot.png
+          curl -fL --retry 3 --max-time 90 https://wsr.imagej.net/ij/images/hela-cells-zoom.jpg -o /tmp/figure-real-fixtures/hela-cells-zoom.jpg
+          file /tmp/figure-real-fixtures/*
+          sha256sum /tmp/figure-real-fixtures/* | tee /tmp/figure-real-report/fixture-sha256.txt
+      - run: npm install --no-save playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - name: Exercise public images in Chromium
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/figure-real-report/http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/wb.html >/dev/null && break; sleep 1; done
+          node tests/rc2.real-images.browser.cjs
+      - name: Upload regression report even if test fails
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rc2-real-image-report
+          path: |
+            /tmp/figure-real-report/report.json
+            /tmp/figure-real-report/fixture-sha256.txt
+            /tmp/figure-real-report/http.log
+            /tmp/figure-real-report/ATTRIBUTION.txt
+          if-no-files-found: warn
+          retention-days: 14
