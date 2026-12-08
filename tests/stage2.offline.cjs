@@ -32,11 +32,12 @@ for(const protein of ['Target one','Target two']){
 assert.equal(await page.locator('image[data-sci-source^="wb-"]').count(),2);
 assert.equal(await page.locator('image[data-sci-source^="matrix-"]').count(),1);
 
-const groupBoxes=await page.locator('[data-sci-workspace]').evaluateAll(groups=>groups.map(e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height,placement:e.getAttribute('data-sci-placement')}}));
+const groupBoxes=await page.evaluate(()=>[...root.querySelectorAll('[data-sci-workspace]')].map(e=>{const b=bbox(e);return {...b,placement:e.getAttribute('data-sci-placement')}}));
 assert.equal(groupBoxes.length,3);
-const wbBackgrounds=await page.locator('[data-sci-workspace="wb"] > rect:first-child').evaluateAll(es=>es.map(e=>({w:e.getAttribute('width'),h:e.getAttribute('height')})));
-assert.equal(wbBackgrounds.length,2);
-assert(wbBackgrounds.every(b=>Number(b.w)>0&&Number(b.h)>0&&!b.w.includes('%')&&!b.h.includes('%')));
+const wbBackgrounds=await page.locator('[data-sci-workspace="wb"] > rect[fill="white"]:not([x]):not([y])').count();
+assert.equal(wbBackgrounds,0,'WB must not contain a selectable synthetic backdrop');
+const wbBounds=await page.evaluate(()=>[...root.querySelectorAll('image[data-sci-source^="wb-"]')].map(e=>{const c=clipOf(e),r=c?.firstElementChild,b=bbox(e);return {w:b.w,h:b.h,ratio:r?Number(r.getAttribute('width'))/Number(r.getAttribute('height')):0}}));
+assert.equal(wbBounds.length,2);for(const b of wbBounds)assert(b.w>0&&b.h>0&&Math.abs(b.w/b.h-b.ratio)<.01,JSON.stringify(b));
 
 for(let i=0;i<groupBoxes.length;i++){const a=groupBoxes[i];assert(['inside','outside'].includes(a.placement),JSON.stringify(a));for(let j=i+1;j<groupBoxes.length;j++){const b=groupBoxes[j],overlap=Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));assert(overlap<1,JSON.stringify({a,b,overlap}));}}
 console.log('PASS mixed workspace group non-overlap',JSON.stringify(groupBoxes));
