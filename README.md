@@ -1,3 +1,14 @@
+# 科研组图工作站 / Scientific Figure Portable
+
+本仓库是 svguest 的修改版，免费开源（GPL v3），不是上游官方发行。请使用本仓库的发行包，而非上游单文件版本，以获得 WB、实验矩阵及综合组图功能。
+
+- [正式发行页面](https://github.com/xing9133/image-layout/releases)：发布成功后可下载版本化 ZIP。
+- [中文使用说明](docs/portable-zh.md)：完整解压，双击 app.html。
+- [v1.0.0 发行说明](docs/release-v1.0.0.md)：验收范围与限制。
+- 源码、许可证及原项目署名保留于本仓库。以下为上游原始说明，上游网址和插件不代表本修改版。
+
+---
+
 <h1 align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="logo-dark.svg"><img src="logo.svg" alt="svguest" height="40"></picture>
 </h1>
