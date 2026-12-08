@@ -1,0 +1,48 @@
+name: RC2.4 tissue and RC2.5 main canvas regression
+on:
+  push:
+    branches: [desktop-tauri]
+    paths:
+      - matrix.html
+      - matrix-*.js
+      - app.html
+      - tests/rc24.tissue-main.browser.cjs
+      - .github/workflows/rc24-tissue-main.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tissue:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Download attributed public test photographs
+        run: |
+          mkdir -p /tmp/rc24-tissue
+          curl -fL --retry 3 --max-time 90 -A 'ScientificFigureTest/1.0 (https://github.com/xing9133/image-layout)' 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Fluorescently_Labeled_Microglia_in_a_Coronal_Brain_Section_from_a_C57_Mouse.jpg/3840px-Fluorescently_Labeled_Microglia_in_a_Coronal_Brain_Section_from_a_C57_Mouse.jpg' -o /tmp/rc24-tissue/Brain_IBA1.jpg
+          curl -fL --retry 3 --max-time 90 -A 'ScientificFigureTest/1.0 (https://github.com/xing9133/image-layout)' 'https://upload.wikimedia.org/wikipedia/commons/5/59/MS_Demyelinisation_CD68_10xv2.jpg' -o /tmp/rc24-tissue/CD68_IHC.jpg
+          file /tmp/rc24-tissue/*.jpg
+          sha256sum /tmp/rc24-tissue/*.jpg
+      - run: npm install --no-save playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - name: Exercise real tissue crops, IHC inset and main canvas history
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/rc24-tissue/http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/matrix.html >/dev/null && break; sleep 1; done
+          node tests/rc24.tissue-main.browser.cjs
+      - name: Upload test report without redistributing images
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rc24-tissue-main-report
+          path: |
+            /tmp/rc24-tissue/report.json
+            /tmp/rc24-tissue/http.log
+          if-no-files-found: warn
+          retention-days: 14
