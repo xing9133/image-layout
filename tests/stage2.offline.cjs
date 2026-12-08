@@ -38,6 +38,24 @@ assert(wbBackgrounds.every(b=>Number(b.w)>0&&Number(b.h)>0&&!b.w.includes('%')&&
 for(let i=0;i<groupBoxes.length;i++){const a=groupBoxes[i];assert(['inside','outside'].includes(a.placement),JSON.stringify(a));for(let j=i+1;j<groupBoxes.length;j++){const b=groupBoxes[j],overlap=Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));assert(overlap<1,JSON.stringify({a,b,overlap}));}}
 console.log('PASS mixed workspace group non-overlap',JSON.stringify(groupBoxes));
 
+
+await page.locator('#sciQuick [data-quick="wbStudio"]').click();
+const oldWB=await wbFrame.locator('#preview image').first().getAttribute('href');
+page.once('dialog',d=>d.dismiss());await wbFrame.locator('#clearAssets').click();assert.equal(await wbFrame.locator('#preview image').count(),1);
+page.once('dialog',d=>d.accept());await wbFrame.locator('#clearAssets').click();await wbFrame.locator('#preview image').waitFor({state:'detached'});
+assert.equal(await wbFrame.locator('#source').getAttribute('src'),null);
+assert.equal(await wbFrame.locator('body').evaluate(async(e,url)=>{try{await fetch(url);return false}catch(_){return true}},oldWB),true);
+await page.locator('#wbWorkspaceClose').click();
+await page.locator('#sciQuick [data-quick="assayMatrix"]').click();
+const oldMatrix=await frame.locator('#preview image').first().getAttribute('href');
+page.once('dialog',d=>d.accept());await frame.locator('#clearAssets').click();
+assert.equal(await frame.locator('#assets > div').count(),0);
+assert.equal(await frame.locator('#preview image').count(),0);
+assert.equal(await frame.locator('body').evaluate(async(e,url)=>{try{await fetch(url);return false}catch(_){return true}},oldMatrix),true);
+await page.locator('#assayMatrixClose').click();
+assert.equal(await page.locator('[data-sci-workspace]').count(),3);
+console.log('PASS Stage 5 workspace cleanup: cancel safety, revoked preview URLs and imported groups remain');
+
 const [mixedDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#sciQuick [data-quick="sciSaveProject"]').click()]);
 const mixed=JSON.parse(await fs.readFile(await mixedDownload.path(),'utf8'));
 assert(mixed.svg.includes('Target one')&&mixed.svg.includes('Target two'));
