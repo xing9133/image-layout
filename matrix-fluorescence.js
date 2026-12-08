@@ -15,7 +15,7 @@ async function fluorescenceRead(asset){
   if(!/\.png$/i.test(asset.file.name))throw Error('显示映射仅接受灰度PNG或原始TIFF，避免使用有损图像');
   // Verify PNG bit depth: browser canvas would reduce 16-bit PNG to 8-bit.
   const bytes=new Uint8Array(await asset.file.slice(0,29).arrayBuffer());
-  if(bytes.length<29||bytes[0]!==137||bytes[24]!==8||![0,2].includes(bytes[25]))throw Error('只接受8位灰度/RGB灰度PNG；16位请用TIFF');
+  if(bytes.length<29||bytes[0]!==137||bytes[24]!==8||![0,2,4,6].includes(bytes[25]))throw Error('只接受8位灰度或RGB灰度PNG（含完全不透明Alpha）；16位请用TIFF');
   const bmp=await createImageBitmap(asset.file),cv=document.createElement('canvas');cv.width=bmp.width;cv.height=bmp.height;
   try{const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(bmp,0,0);const rgba=g.getImageData(0,0,cv.width,cv.height).data,samples=new Uint8Array(cv.width*cv.height);
     for(let i=0;i<samples.length;i++){const p=i*4;if(rgba[p]!==rgba[p+1]||rgba[p]!==rgba[p+2]||rgba[p+3]!==255)throw Error('不是不透明单通道灰度图：'+asset.file.name);samples[i]=rgba[p]}
