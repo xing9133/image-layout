@@ -74,6 +74,30 @@ const dir=process.env.TISSUE_DIR||'/tmp/rc24-tissue',url='http://127.0.0.1:8765'
   const [d]=await Promise.all([page.waitForEvent('download'),page.locator('[data-a="sciSaveProject"]').first().evaluate(e=>e.click())]);const fig=JSON.parse(await fs.readFile(await d.path(),'utf8'));
   assert.equal(fig.untrackedImageCount,0);assert(fig.sources.some(s=>s.sha256===sha(tissue.buffer)));assert(fig.sources.some(s=>s.sha256===sha(ihc.buffer)));assert.deepEqual(errors,[]);
   pass('Mixed tissue Figure keeps originals and editable clip references');
+  // RC2.6: export actual tissue composite, not synthetic color blocks.
+  // Fit the export page to the two groups so no out-of-page staged panels are lost.
+  const dims=await page.evaluate(()=>{const b=[...root.querySelectorAll('[data-sci-workspace="matrix"]')].map(bbox).reduce((a,b)=>un(a,b),null),margin=2/U;setPage(b.x-margin,b.y-margin,b.w+2*margin,b.h+2*margin);return {w:vb.w*U,h:vb.h*U}});
+  const getExport=async action=>{const [d]=await Promise.all([page.waitForEvent('download',{timeout:120000}),page.locator('[data-a="'+action+'"]').first().evaluate(e=>e.click())]);return fs.readFile(await d.path())};
+  function readTiff(b,dpi){
+    assert.equal(b.readUInt16LE(0),0x4949);assert.equal(b.readUInt16LE(2),42);const off=b.readUInt32LE(4),tags=new Map();
+    for(let i=0;i<b.readUInt16LE(off);i++){const p=off+2+i*12;tags.set(b.readUInt16LE(p),{n:b.readUInt32LE(p+4),v:b.readUInt32LE(p+8)})}
+    const val=k=>tags.get(k).v,w=val(256),h=val(257);assert.equal(w,Math.round(dims.w/25.4*dpi));assert.equal(h,Math.round(dims.h/25.4*dpi));
+    assert.equal(val(277),3);assert.equal(val(296),2);for(const k of [282,283])assert.equal(b.readUInt32LE(val(k))/b.readUInt32LE(val(k)+4),dpi);
+    return {w,h,compression:val(259),strip:k=>{const {n,v}=tags.get(k);return n===1?[v]:Array.from({length:n},(_,i)=>b.readUInt32LE(v+i*4))},rows:val(278)};
+  }
+  for(const dpi of [300,600]){
+    const t=await getExport('t'+dpi),meta=readTiff(t,dpi);assert.equal(meta.compression,1);
+    const offsets=meta.strip(273),counts=meta.strip(279);assert.equal(counts.reduce((a,b)=>a+b,0),meta.w*meta.h*3);
+    assert(offsets.every((v,i)=>v+counts[i]<=t.length));
+    // Actual exported tissue must contain many non-white pixels; sample evenly over the strips.
+    let nonwhite=0,total=0;for(let i=0;i<offsets.length;i++){for(let p=offsets[i];p+2<offsets[i]+counts[i];p+=3*503){total++;if(t[p]<245||t[p+1]<245||t[p+2]<245)nonwhite++}}
+    assert(nonwhite>total*.03,JSON.stringify({dpi,total,nonwhite}));
+    report['tiff'+dpi]={width:meta.w,height:meta.h,nonwhite,total,bytes:t.length};
+  }
+  pass('RC2.6 real tissue TIFF 300/600 DPI, physical dimensions and nonblank image content');
+  const svg=await page.evaluate(()=>{const x=svgText(false),d=new DOMParser().parseFromString(x,'image/svg+xml');return{error:!!d.querySelector('parsererror'),images:d.querySelectorAll('image').length,missing:[...d.querySelectorAll('[clip-path]')].filter(e=>{const id=e.getAttribute('clip-path').match(/#([^)]+)/)?.[1];return id&&!d.getElementById(id)}).length,embedded:[...d.querySelectorAll('image')].every(e=>(e.getAttribute('href')||e.getAttributeNS('http://www.w3.org/1999/xlink','href')||'').startsWith('data:image/'))}});
+  assert.deepEqual(svg,{error:false,images:3,missing:0,embedded:true});pass('RC2.6 editable SVG has embedded image data and valid clip references');
+
  }catch(e){report.failure=String(e.stack||e);throw e}
  finally{report.errors=errors;await fs.writeFile(path.join(dir,'report.json'),JSON.stringify(report,null,2));await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
