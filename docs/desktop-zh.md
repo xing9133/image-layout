@@ -19,3 +19,9 @@ cargo build --release --manifest-path src-tauri/Cargo.toml
 
 ## 普通用户
 当前仅候选版，待构建和实际 WebView2 验收通过后提供。未安装 WebView2 的系统需从微软官方安装运行时。未经代码签名的 EXE 可能触发 SmartScreen；不建议关闭系统防护。HTML 版作为备用。
+
+## 构建及诊断记录
+- 2fef5d8 修复 tauri-build 版本冲突（2.13.0 runtime 对应 2.8.0 build）。
+- Windows run 48079585156 成功生成 release x64 EXE，7,257,600 bytes；实际 CDP 连接超时，未进入功能验收，未上传发行候选。
+- WebView2 Runtime 150+ 管理员进程环境变量调试端口限制与该现象吻合，参考 https://github.com/tauri-apps/wry/issues/1782 。尚待实测确认。CI 使用 gsudo 将测试链降为普通用户 Medium integrity，不改变正式二进制安全配置，不要求终端用户安装 gsudo。
+- 新增启动失败进程日志、WebView2 进程诊断及独立诊断 artifact，保留测试失败状态，不绕过功能验收。仅测试通过后上传 EXE 候选。数字签名、实体机器和真实样本验收仍未完成。
