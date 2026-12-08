@@ -25,7 +25,7 @@ jobs:
           mkdir -p /tmp/complex-figure/output
           cd /tmp/complex-figure
           agent='ScientificFigureTest/1.0 (https://github.com/xing9133/image-layout)'
-          curl -fL --retry 3 --max-time 90 -A "$agent" 'https://upload.wikimedia.org/wikipedia/commons/7/7f/Western_Blot.png' -o Western_Blot.png
+          curl -fL --retry 3 --max-time 90 -A "$agent" 'https://upload.wikimedia.org/wikipedia/commons/4/42/Western_blot_example.tif' -o Western_blot_example.tif
           curl -fL --retry 3 --max-time 90 -A "$agent" 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Fluorescently_Labeled_Microglia_in_a_Coronal_Brain_Section_from_a_C57_Mouse.jpg/3840px-Fluorescently_Labeled_Microglia_in_a_Coronal_Brain_Section_from_a_C57_Mouse.jpg' -o Brain_IBA1.jpg
           curl -fL --retry 3 --max-time 90 -A "$agent" 'https://upload.wikimedia.org/wikipedia/commons/5/59/MS_Demyelinisation_CD68_10xv2.jpg' -o CD68_IHC.jpg
           curl -fL --retry 3 --max-time 90 -A "$agent" 'https://upload.wikimedia.org/wikipedia/commons/0/0a/Flow_cytometric_gating_by_side_scatter_and_CD45,_without_labels.png' -o Flow_CD45.png
@@ -35,8 +35,8 @@ jobs:
           sha256sum *.png *.jpg *.tif > output/source-sha256.txt
           cat > output/README.txt <<'EOF'
           SOFTWARE TEST ONLY. Independent public samples; no shared biological experiment.
-          WB: Magnus Manske, Western Blot.png, CC BY-SA 3.0, cropped for this demonstration.
-          https://commons.wikimedia.org/wiki/File:Western_Blot.png
+          WB: Masur, Western blot example.tif, CC0 1.0, three manually verified visible signal rows cropped for this demonstration.
+          https://commons.wikimedia.org/wiki/File:Western_blot_example.tif
           Brain fluorescence: Syed07, CC BY 4.0, 3840px derivative cropped for this demonstration.
           https://commons.wikimedia.org/wiki/File:Fluorescently_Labeled_Microglia_in_a_Coronal_Brain_Section_from_a_C57_Mouse.jpg
           IHC: Marvin 101, CC BY-SA 3.0; same-image crop, not a separately acquired high-power image.
@@ -48,7 +48,7 @@ jobs:
           Display channels were split losslessly and mapped using the training dataset's example windows.
           Bar chart: synthetic illustrative values and error bars; not measured data.
           No scale calibration inferred. WB labels are test ROI labels, not protein identities.
-          WB/IHC adapted panels retain CC BY-SA 3.0; other sources retain their original terms.
+          IHC adapted panel retains CC BY-SA 3.0; other sources retain their original terms.
           This package is for testing only, not for submission as experimental results.
           EOF
       - run: npm install --no-save playwright@1.51.1
