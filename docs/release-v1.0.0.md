@@ -3,7 +3,7 @@
 基于 svguest 的免费开源修改版，保留原项目署名及 GPL v3 许可证。
 
 ## 下载与使用
-下载 scientific-figure-portable-v1.0.0.zip，完整解压，双击 app.html，使用 Chrome 或 Edge。无需安装。SHA256SUMS.txt 用于验证发行包完整性。中文指南位于 docs/portable-zh.md。
+下载 scientific-figure-portable-v1.0.0.zip，完整解压，双击「启动科研组图工作站.html」，使用 Chrome 或 Edge。保留 system 文件夹，无需打开其中的 HTML。无需安装。SHA256SUMS.txt 用于验证发行包完整性。中文指南位于 system/docs/portable-zh.md。
 
 ## 主要功能
 - 自由组图与可编辑 SVG 排版、统一面板标注、尺寸、字体、间距。
