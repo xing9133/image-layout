@@ -19,3 +19,7 @@ assert.equal(contained.w/contained.h,2);assert.equal(cropped.w/cropped.h,2);
 const l=matrixLayout(3,4,180,2,1,8);assert(l.w>0&&l.h===l.w);assert(Math.abs(l.left+4*l.w+6+2-180)<1e-9);
 assert(tiff.includes('const mx=bps===16?65535:255'));assert(!tiff.includes('if(S[k]>mx)'));
 console.log('PASS Stage 2 matrix geometry, label validation and fixed TIFF display policy');
+
+function fixture16(values){const n=10,ifd=8,pix=ifd+2+n*12+4,b=Buffer.alloc(pix+2*values.length);b.writeUInt16LE(0x4949,0);b.writeUInt16LE(42,2);b.writeUInt32LE(ifd,4);b.writeUInt16LE(n,ifd);let p=ifd+2;function tag(id,type,value){b.writeUInt16LE(id,p);b.writeUInt16LE(type,p+2);b.writeUInt32LE(1,p+4);b.writeUInt32LE(value,p+8);p+=12}tag(256,4,values.length);tag(257,4,1);tag(258,3,16);tag(259,3,1);tag(262,3,1);tag(273,4,pix);tag(277,3,1);tag(278,4,1);tag(279,4,values.length*2);tag(284,3,1);values.forEach((v,i)=>b.writeUInt16LE(v,pix+i*2));return {name:'fixture16.tiff',arrayBuffer:async()=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}}
+const read=vm.runInNewContext(tiff+'\ntifRead');
+(async()=>{const a=await read(fixture16([1000,2000])),b=await read(fixture16([1000,4000]));assert.equal(a.px[0],b.px[0]);assert.equal(a.px[0],Math.round(1000*255/65535));assert.equal(a.px[4],Math.round(2000*255/65535));assert.equal(b.px[4],Math.round(4000*255/65535));console.log('PASS actual 16-bit TIFF decoding preserves a common intensity mapping')})().catch(e=>{console.error(e);process.exitCode=1});
