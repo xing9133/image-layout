@@ -45,3 +45,16 @@ assert(wb.includes('data:await readData(original)'));
 assert(app.includes('sciOriginals.set(sourceId,original)'));
 assert(app.includes('data:await sciProjectData(f)'));
 console.log('PASS source preservation wiring checks (browser roundtrip tested separately)');
+
+const fa=wb.indexOf('function fixedCrop('),fb=wb.indexOf('function fixedUI(',fa);
+const crop=vm.runInNewContext(wb.slice(fa,fb)+'\nfixedCrop');
+const plain=o=>JSON.parse(JSON.stringify(o));
+assert.deepEqual(plain(crop({w:1000,h:400},800,200,999,999)),{x:200,y:200,w:800,h:200});
+assert.deepEqual(plain(crop({w:1000,h:400},800,200,-10,-2)),{x:0,y:0,w:800,h:200});
+assert.deepEqual(plain(crop({w:800,h:200},800,200,3,4)),{x:0,y:0,w:800,h:200});
+assert.equal(crop({w:799,h:200},800,200,0,0),null);
+assert.equal(crop({w:800,h:199},800,200,0,0),null);
+assert.equal(crop({w:800,h:200},0,200,0,0),null);
+assert.equal(crop({w:800,h:200},20.5,10,0,0),null);
+assert.equal(crop({w:800,h:200},20,10,NaN,0),null);
+console.log('PASS fixed WB crop boundaries, exact dimensions and oversized template refusal');
