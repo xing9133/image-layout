@@ -1,0 +1,18 @@
+const {chromium}=require('playwright'),fs=require('node:fs/promises'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url'),path=require('node:path');
+(async()=>{const browser=await chromium.launch({headless:true});try{
+const context=await browser.newContext({acceptDownloads:true,offline:true}),page=await context.newPage(),errors=[],remote=[];
+page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url()))remote.push(r.url())});
+const local=name=>pathToFileURL(path.resolve(name)).href;
+await page.goto(local('matrix.html'));await page.locator('#template').selectOption('custom');await page.locator('#rows').fill(Array.from({length:6},(_,i)=>'Group '+(i+1)).join('\n'));await page.locator('#cols').fill(Array.from({length:8},(_,i)=>'Image '+(i+1)).join('\n'));await page.locator('#build').click();
+const base=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=512;c.height=512;const g=c.getContext('2d'),im=g.createImageData(512,512);let n=12345;for(let i=0;i<im.data.length;i+=4){n=(Math.imul(n,1664525)+1013904223)>>>0;im.data[i]=n>>>24;im.data[i+1]=n>>>16&255;im.data[i+2]=n>>>8&255;im.data[i+3]=255}g.putImageData(im,0,0);return c.toDataURL('image/png').split(',')[1]});
+const buf=Buffer.from(base,'base64'),files=Array.from({length:48},(_,i)=>({name:'field-'+i+'.png',mimeType:'image/png',buffer:buf}));
+const start=Date.now();await page.locator('#files').setInputFiles(files,{timeout:120000});await page.locator('#fill').click({timeout:120000});assert.equal(await page.locator('#preview image').count(),48);
+const imported=Date.now()-start,metrics=await page.evaluate(()=>{const t=performance.now();for(let i=0;i<6;i++){document.querySelector('#width').value=String(180+i);document.querySelector('#width').dispatchEvent(new Event('input'))}return {ms:performance.now()-t,markup:document.querySelector('#preview').innerHTML.length,urls:[...document.querySelectorAll('#preview image')].every(e=>e.getAttribute('href').startsWith('blob:'))}});
+assert(metrics.urls);assert(metrics.markup<200000,JSON.stringify(metrics));assert(metrics.ms<15000,JSON.stringify(metrics));
+const [dl]=await Promise.all([page.waitForEvent('download',{timeout:120000}),page.locator('#export').click()]);const svg=await fs.readFile(await dl.path(),'utf8');const matches=[...svg.matchAll(/href="data:image\/png;base64,([^"]+)"/g)];assert.equal(matches.length,48);assert.deepEqual(Buffer.from(matches[0][1],'base64'),buf);assert(!svg.includes('href="blob:'));assert.equal(await page.locator('#preview image').count(),48);
+console.log('PASS offline 48-panel raster stress',JSON.stringify({sourceBytes:buf.length*48,importMs:imported,sixRendersMs:Math.round(metrics.ms),previewMarkupBytes:metrics.markup,exportBytes:Buffer.byteLength(svg)}));
+await page.goto(local('app.html'));const welcome=page.locator('#mWn[open]');try{await welcome.waitFor({state:'visible',timeout:2000});await page.locator('#mWnOk').click()}catch(_){}
+await page.locator('[data-a="assayMatrix"]').evaluate(e=>e.click());const frame=page.frameLocator('#assayMatrixFrame');await frame.locator('#rows').fill('Control');await frame.locator('#cols').fill('Image');await frame.locator('#build').click();await frame.locator('#files').setInputFiles(files.slice(0,1));await frame.locator('#fill').click();await frame.locator('#export').click();await page.waitForFunction(()=>document.querySelectorAll('image[data-sci-source^="matrix-"]').length===1&&!document.querySelector('#assayMatrixDialog').open);
+assert.deepEqual(errors,[]);assert.deepEqual(remote,[]);
+console.log('PASS offline file:// main editor and embedded matrix transfer without network');
+}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
