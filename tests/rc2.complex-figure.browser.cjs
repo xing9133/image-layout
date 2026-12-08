@@ -25,7 +25,7 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
  const imported=[];
  async function addMatrix(bytes,tag){
   await page.locator('[data-a="assayMatrix"]').first().evaluate(e=>e.click());const f=page.frameLocator('#assayMatrixFrame');
-  await f.locator('#load').setInputFiles({name:tag+'.json',mimeType:'application/json',buffer:bytes});await f.locator('#preview svg').waitFor({state:'attached'});
+  await f.locator('#load').setInputFiles({name:tag+'.json',mimeType:'application/json',buffer:bytes});const expected=JSON.parse(bytes).settings.letter;await f.locator('#letter').evaluate((e,letter)=>{if(e.value===letter&&!e.disabled)return;return new Promise((resolve,reject)=>{const start=Date.now(),timer=setInterval(()=>{if(e.value===letter&&!e.disabled){clearInterval(timer);resolve()}else if(Date.now()-start>30000){clearInterval(timer);reject(Error('Matrix load did not finish: '+letter))}},40)})},expected);await f.locator('#preview svg').waitFor({state:'attached'});
   await f.locator('#export').click();await page.waitForFunction(()=>!document.querySelector('#assayMatrixDialog').open);
   const id=await page.evaluate(()=>[...root.querySelectorAll('[data-sci-workspace="matrix"]')].at(-1).id);assert(!imported.includes(id));imported.push(id);return id;
  }
