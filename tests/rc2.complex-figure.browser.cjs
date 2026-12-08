@@ -45,7 +45,11 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
   await p.locator('#blueCol').selectOption('DNA');await p.locator('#greenCol').selectOption('Microtubules');await p.locator('#redCol').selectOption('Actin');await p.locator('#mergeCol').selectOption('Merge');
   for(const [i,n]of ['blue','green','red'].entries())await p.locator('#'+n+'Range').fill(meta.ranges[i].join(','));
   await p.locator('#registered').check();await p.locator('#mergeBatch').click();await p.waitForFunction(()=>document.querySelectorAll('#preview image[data-sci-recipe]').length===4&&!document.querySelector('#mergeBatch').disabled);
-  const C=await addMatrix(await saveMatrix(),'fluorescence');pass('C: actual 16-bit DNA/MTS/Actin and derived RGB merge');
+  const boxes=()=>p.locator('#preview svg').evaluate(svg=>[...svg.querySelectorAll('clipPath rect')].map(e=>({x:+e.getAttribute('x'),y:+e.getAttribute('y'),w:+e.getAttribute('width'),h:+e.getAttribute('height')})));
+  await p.locator('#gap').fill('1.5');await p.locator('#headerGap').fill('1');const compact=await boxes();assert.equal(compact.length,4);
+  for(let i=1;i<4;i++)assert(Math.abs(compact[i].x-compact[i-1].x-compact[i-1].w-1.5)<.01);
+  await p.locator('#headerGap').fill('');const legacy=await boxes();assert(legacy[0].y>compact[0].y+8);await p.locator('#headerGap').fill('1');
+  const C=await addMatrix(await saveMatrix(),'fluorescence');pass('C: real 16-bit merge, adjustable horizontal gap and compact header');
   await build('if',['Brain IBA1'],[brain],'D',85,'1.5');await p.locator('#editCell').selectOption(JSON.stringify(['Public','Brain IBA1']));await roi({x:700,y:400,w:1200,h:1000});await p.locator('#applyRoi').click();
   const D=await addMatrix(await saveMatrix(),'brain');pass('D: real brain tissue cropped ROI');
   await build('ihc',['CD68 overview','Detail (crop)'],[ihc],'F',170,'1.3333333333');await p.locator('#editCell').selectOption(JSON.stringify(['Public','CD68 overview']));await roi({x:400,y:350,w:600,h:500});await p.locator('#insetTarget').selectOption(JSON.stringify(['Public','Detail (crop)']));await p.locator('#makeInset').click();await p.locator('#preview [data-matrix-inset-of]').waitFor({state:'attached'});
@@ -70,6 +74,19 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
   assert.equal(layout.images,11);assert.equal(layout.vector,1);assert.equal(layout.frames,3);
   for(let i=0;i<layout.boxes.length;i++)for(let j=i+1;j<layout.boxes.length;j++){const a=layout.boxes[i],b=layout.boxes[j];assert(Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)<.02||Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)<.02,JSON.stringify({a,b}))}
   report.layout=layout;pass('Six panels on one real editor canvas; 11 image placements, 1 vector plot, no panel overlap');
+  // Exercise the actual precise-layout controls on two complete neighbouring groups.
+  const geom=()=>page.evaluate(ids=>ids.map(id=>{const e=byId(id),b=bbox(e);return {x:b.x*U,y:b.y*U,w:b.w*U,h:b.h*U,clips:[...e.querySelectorAll('[clip-path]')].map(n=>n.getAttribute('clip-path')),sources:[...e.querySelectorAll('[data-sci-source]')].map(n=>n.getAttribute('data-sci-source'))}}),[D,F]);
+  const initial=await geom();
+  await page.evaluate(ids=>{ctx=root;setSel(ids.map(byId));const set=(id,v)=>{$(id).value=v;$(id).dispatchEvent(new Event('input',{bubbles:true}))};set('sciLayoutMode','row');set('sciLayoutOrder','doc');set('sciLayoutSize','keep');set('sciLayoutGX','2');$('sciLayoutCenter').checked=false;$('sciLayoutCenter').dispatchEvent(new Event('input',{bubbles:true}));},[D,F]);
+  await page.locator('#sciLayoutApply').evaluate(e=>e.click());
+  const spaced=await geom();assert(Math.abs(spaced[1].x-spaced[0].x-spaced[0].w-2)<.025,JSON.stringify(spaced));assert(Math.abs(spaced[0].y-spaced[1].y)<.025);
+  for(let i=0;i<2;i++){assert.deepEqual(spaced[i].clips,initial[i].clips);assert.deepEqual(spaced[i].sources,initial[i].sources);assert(Math.abs(spaced[i].w-initial[i].w)<.025)}
+  await page.evaluate(()=>view.focus());await page.keyboard.press('Control+z');const restored=await geom();
+  for(let i=0;i<2;i++)for(const k of ['x','y','w','h'])assert(Math.abs(restored[i][k]-initial[i][k])<.025);
+  await page.keyboard.press('Control+Shift+z');const redone=await geom();assert(Math.abs(redone[1].x-redone[0].x-redone[0].w-2)<.025);
+  await page.keyboard.press('Control+z');await page.keyboard.press('Escape');
+  pass('Main-canvas exact 2 mm horizontal spacing, source preservation, undo and redo');
+
   const project=await save(page,()=>page.locator('[data-a="sciSaveProject"]').first().evaluate(e=>e.click()),'Complex_Figure.figure.json'),doc=JSON.parse(project);
   assert.equal(doc.untrackedImageCount,0);for(const f of [wbFile,brain,ihc,flow,bar,...channels])assert(doc.sources.some(s=>s.sha256===sha(f.buffer)),f.name);
   const svg=await page.evaluate(()=>svgText());await fs.writeFile(path.join(out,'Complex_Figure.svg'),svg);
