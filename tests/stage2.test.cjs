@@ -45,3 +45,6 @@ assert.deepEqual(plain(connect({x:10,y:20,w:10,h:12,row:0,col:0},{x:40,y:15,w:30
 assert.equal(connect({row:0,col:0},{row:0,col:2}).length,0);
 const independent={low:'a',high:'b'},p2={id:'b',w:80,h:60},indOpts={high:{insetOf:'low',insetMode:'independent',insetSourceId:'a',insetTargetId:'b',sourceROI:pr,pixel:.25}};
 assert(insetValid('high',indOpts,independent,[pa,p2],1));assert(!insetValid('high',{high:{...indOpts.high,pixel:null}},independent,[pa,p2],1));assert(!insetValid('high',{high:{...indOpts.high,insetSourceId:'other'}},independent,[pa,p2],1));console.log('PASS pathology independent image linkage and adjacent connector geometry');
+
+const fixed=vm.runInNewContext(html.slice(html.indexOf('function fixedMatrixROI('),html.indexOf('function resolveCell('))+'\nfixedMatrixROI');
+assert.deepEqual(plain(fixed({w:100,h:80},30,20,50,40)),{x:35,y:30,w:30,h:20});assert.deepEqual(plain(fixed({w:100,h:80},30,20,100,80)),{x:70,y:60,w:30,h:20});assert.deepEqual(plain(fixed({w:100,h:80},30,20,0,0)),{x:0,y:0,w:30,h:20});assert.equal(fixed({w:100,h:80},101,20,50,40),null);assert.equal(fixed({w:100,h:80},30.5,20,50,40),null);assert.equal(fixed({w:100,h:80,vector:true},30,20,50,40),null);console.log('PASS Stage 3.1 fixed ROI dimensions, bounds and invalid inputs');
