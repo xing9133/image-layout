@@ -1,6 +1,6 @@
 // Derived from svguest v1.10.0 TIFF decoder, © 2026 Jieqiang He, GPL-3.0-or-later.
 // Matrix workspace uses a common full-range display for 16-bit images.
-const TIFN=new Set([256,257,258,259,262,273,277,278,279,284,317,320,322,323,324,325,338,339]); // the tags that are read
+const TIFN=new Set([256,257,258,259,262,273,274,277,278,279,284,317,320,322,323,324,325,338,339]); // the tags that are read
 const TIFS=[0,1,1,2,4,8,1,1,2,4,8,4,8]; // bytes per value of each tag type
 // tifLzw(s,n): TIFF's LZW (most significant bit first, codes grow one early) to n bytes
 function tifLzw(s,n){
@@ -39,12 +39,13 @@ function tifLzw(s,n){
       nx++
       if(nx>=(1<<sz)-1&&sz<12)sz++
     }
-    if(c>=nx)break
+    if(c>=nx||!len[c]||q+len[c]>n)throw Error('invalid TIFF LZW stream')
     let p=q+len[c]
     for(let x=c;p>q;x=pre[x])o[--p]=suf[x]
     q+=len[c]
     old=c
   }
+  if(q!==n)throw Error('truncated TIFF LZW stream')
   return o
 }
 function tifPack(s,n){
@@ -53,15 +54,18 @@ function tifPack(s,n){
   while(q<n&&i<s.length){
     const h=s[i++]<<24>>24
     if(h>=0){
-      const m=Math.min(h+1,n-q)
+      const m=h+1
+      if(i+m>s.length||q+m>n)throw Error('invalid TIFF PackBits literal')
       o.set(s.subarray(i,i+m),q)
       i+=h+1
       q+=h+1
     }else if(h>-128){
+      if(i>=s.length||q+1-h>n)throw Error('invalid TIFF PackBits run')
       o.fill(s[i++],q,q+1-h)
       q+=1-h
     }
   }
+  if(q!==n)throw Error('truncated TIFF PackBits stream')
   return o
 }
 async function tifInf(s){
@@ -100,11 +104,14 @@ async function tifRead(f,keepSamples=false){
   const ph=g(262,spp>=3?2:1)
   if(!w||!h)throw bad('no picture found')
   if(w*h>6e7)throw bad(`too large (${w} × ${h} px); shrink it first`)
+  if(g(274,1)!==1)throw bad('non-top-left orientation is not supported; export an orientation-1 TIFF first')
+  if(!Number.isInteger(spp)||spp<1||spp>4||T[258]?.some(v=>v!==bps)||T[339]?.some(v=>v!==1))throw bad('unsupported sample layout')
   if(g(284,1)!==1)throw bad('separate colour planes are not supported')
   if(g(339,1)!==1)throw bad('float and signed TIFF are not supported')
   if(bps!==8&&bps!==16)throw bad(`${bps}-bit samples are not supported; save it as 8 or 16 bit`)
+  if((ph===2&&spp<3)||(ph!==2&&spp>2))throw bad('unsupported channel layout')
   if(ph>3)throw bad(`${{5:'CMYK',6:'YCbCr',8:'Lab'}[ph]||'this'} colour model is not supported; convert it to RGB`)
-  if(ph===3&&(bps!==8||!T[320]))throw bad('this palette is not supported')
+  if(ph===3&&(bps!==8||!T[320]||T[320].length!==768))throw bad('this palette is not supported')
   if(pr!==1&&pr!==2)throw bad('this predictor is not supported')
   if(![1,5,8,32946,32773].includes(comp))throw bad(`compression ${comp} is not supported; save it uncompressed, or with LZW or ZIP`)
   const tile=!!T[322]
@@ -114,7 +121,7 @@ async function tifRead(f,keepSamples=false){
   const bc=T[tile?325:279]
   const across=Math.ceil(w/cw)
   const nc=across*Math.ceil(h/ch)
-  if(!off||!bc||off.length<nc)throw bad('the strip or tile table is damaged')
+  if(!Number.isInteger(cw)||!Number.isInteger(ch)||cw<=0||ch<=0||cw*ch*spp>6e7||!Number.isFinite(nc)||nc>1e6||!off||!bc||off.length<nc||bc.length<nc)throw bad('the strip or tile table is damaged')
   const m=bps===8?255:65535
   const rowB=cw*spp*(bps>>3)
   const S=new Uint16Array(w*h*spp)
@@ -122,11 +129,12 @@ async function tifRead(f,keepSamples=false){
     const x0=i%across*cw
     const y0=Math.floor(i/across)*ch
     const rows=tile?ch:Math.min(ch,h-y0)
-    if(off[i]+bc[i]>b.length)throw bad('the file is cut short')
+    if(!Number.isInteger(off[i])||!Number.isInteger(bc[i])||bc[i]<=0||off[i]+bc[i]>b.length)throw bad('the file is cut short')
     let raw=b.subarray(off[i],off[i]+bc[i])
     if(comp===5)raw=tifLzw(raw,rows*rowB)
     else if(comp===32773)raw=tifPack(raw,rows*rowB)
     else if(comp!==1)raw=await tifInf(raw)
+    if(raw.byteLength!==rows*rowB)throw bad('decoded strip or tile size does not match TIFF metadata')
     const v=new Uint16Array(rows*cw*spp)
     if(bps===8){
       v.set(raw.subarray(0,v.length))
