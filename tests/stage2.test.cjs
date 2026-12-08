@@ -34,3 +34,8 @@ assert.throws(()=>fl.fluorescenceRGB([{color:0,values:[1]},{color:0,values:[2]}]
 const original={id:'a',w:2,h:2},derived={w:2,h:2,recipe:{kind:'channel',parents:['a'],profiles:[{color:0,range:[0,255]}]}};
 assert(fl.fluorescenceRecipeValid(derived,[original]));assert(!fl.fluorescenceRecipeValid(derived,[]));assert(!fl.fluorescenceRecipeValid({...derived,w:3},[original]));assert(!fl.fluorescenceRecipeValid({...derived,recipe:{...derived.recipe,profiles:[{color:5,range:[0,255]}]}},[original]));
 console.log('PASS fluorescence shared windows, additive merge and provenance validation');
+
+const insetCode=html.slice(html.indexOf('function validROI('),html.indexOf('function resolveCell('))+html.slice(html.indexOf('function insetValid('),html.indexOf(" $('makeInset').onclick".trim()));
+const insetValid=vm.runInNewContext(insetCode+'\ninsetValid');
+const pa={id:'a',w:100,h:80},pr={x:10,y:20,w:30,h:40},pc={low:'a',high:'a'},po={high:{insetOf:'low',roi:pr,pixel:1},low:{pixel:1}};
+assert(insetValid('high',po,pc,[pa],0));assert(!insetValid('high',po,{low:'b',high:'a'},[pa],0));assert(!insetValid('high',{...po,low:{pixel:2}},pc,[pa],0));assert(!insetValid('high',{...po,low:{pixel:1,roi:pr}},pc,[pa],0));assert(!insetValid('high',{...po,high:{...po.high,roi:{x:90,y:0,w:30,h:20}}},pc,[pa],0));console.log('PASS pathology inset source, ROI and calibration invariants');
