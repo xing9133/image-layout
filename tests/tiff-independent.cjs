@@ -1,0 +1,7 @@
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
+const dir=process.argv[2],manifest=JSON.parse(fs.readFileSync(path.join(dir,'manifest.json'),'utf8'));
+const read=vm.runInNewContext(fs.readFileSync('matrix-tiff.js','utf8')+'\ntifRead',{Blob,Response,DecompressionStream});
+(async()=>{for(const f of manifest){const buf=fs.readFileSync(path.join(dir,f.file)),result=await read({name:f.file,arrayBuffer:async()=>buf.buffer.slice(buf.byteOffset,buf.byteOffset+buf.byteLength)},true);assert.equal(result.w,f.w);assert.equal(result.h,f.h);assert.deepEqual(Array.from(result.samples),f.samples,f.file);console.log('PASS independent TIFF samples '+f.file)}
+const app=fs.readFileSync('app.html','utf8'),a=app.indexOf('function sciTiffBytes('),b=app.indexOf('async function exportTiff(',a),encode=vm.runInNewContext(app.slice(a,b)+'\nsciTiffBytes');const pixels=Uint8ClampedArray.from([255,0,0,255,0,255,0,255,0,0,255,255,255,255,255,255]);for(const dpi of [300,600,1200])fs.writeFileSync(path.join(dir,'export-'+dpi+'.tif'),encode(pixels,2,2,dpi));
+const dec=vm.runInNewContext(fs.readFileSync('matrix-tiff.js','utf8')+'\n({tifPack,tifLzw})');assert.throws(()=>dec.tifPack(Uint8Array.from([3,7]),4));assert.throws(()=>dec.tifPack(Uint8Array.from([253]),4));assert.throws(()=>dec.tifLzw(Uint8Array.from([128,0]),4));console.log('PASS malformed compressed blocks rejected');
+})().catch(e=>{console.error(e);process.exitCode=1});
