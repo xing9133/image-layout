@@ -8,10 +8,19 @@ async function until(f,ms=45000){const end=Date.now()+ms;let last;while(Date.now
  await fs.mkdir(isolated);await fs.mkdir(downloads);
  const exe=path.join(isolated,'ScientificFigure_Portable.exe');await fs.copyFile(path.resolve(process.argv[2]),exe);
  const port=await freePort(),t=performance.now();
- const app=spawn(exe,[],{cwd:isolated,env:{...process.env,WEBVIEW2_USER_DATA_FOLDER:path.join(temp,'profile'),WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port='+port+' --disable-background-networking'},stdio:'ignore',windowsHide:false});
+ const logdir=path.resolve(process.env.DESKTOP_REPORT_DIR||'desktop-report');await fs.mkdir(logdir,{recursive:true});
+ const app=spawn(exe,[],{cwd:isolated,env:{...process.env,WEBVIEW2_USER_DATA_FOLDER:path.join(temp,'profile'),WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port='+port+' --disable-background-networking'},stdio:['ignore','pipe','pipe'],windowsHide:false});
+ const procLog=[];app.stdout.on('data',d=>procLog.push(d.toString()));app.stderr.on('data',d=>procLog.push(d.toString()));app.on('error',e=>procLog.push(String(e)));app.on('exit',(code,signal)=>procLog.push('exit: '+code+' '+signal));
+ console.log('EXE pid:',app.pid,'test CDP port:',port);
  let browser;
  try{
-  await until(async()=>{if(app.exitCode!==null)throw Error('EXE exited '+app.exitCode);const r=await fetch('http://127.0.0.1:'+port+'/json/version');return r.ok});
+  try{
+  await until(async()=>{if(app.exitCode!==null)throw Error('EXE exited '+app.exitCode);const r=await fetch('http://127.0.0.1:'+port+'/json/version',{signal:AbortSignal.timeout(2500)});return r.ok},90000);
+  }catch(err){
+   let diagnostics='';try{diagnostics=execFileSync('powershell.exe',['-NoProfile','-Command',"$ErrorActionPreference='Continue'; whoami /groups; Get-CimInstance Win32_Process | Where-Object { $_.Name -in 'ScientificFigure_Portable.exe','msedgewebview2.exe' } | Select-Object Name,ProcessId,ParentProcessId,CommandLine | Format-List | Out-String"],{encoding:'utf8',timeout:10000})}catch(e){diagnostics=String(e)}
+   await fs.writeFile(path.join(logdir,'startup-diagnostic.txt'),JSON.stringify({pid:app.pid,exitCode:app.exitCode,port,error:String(err),procLog},null,2)+'\n'+diagnostics);
+   throw err;
+  }
   browser=await chromium.connectOverCDP('http://127.0.0.1:'+port);
   const context=browser.contexts()[0];assert(context,'Missing WebView2 context');
   const page=await until(()=>context.pages().find(p=>p.url().startsWith('https://tauri.localhost')));
@@ -38,5 +47,5 @@ async function until(f,ms=45000){const end=Date.now()+ms;let last;while(Date.now
   assert.deepEqual(errors,[]);assert.deepEqual(remote,[]);
   const out=path.resolve(process.env.DESKTOP_REPORT_DIR||'desktop-report');await fs.mkdir(out,{recursive:true});await page.screenshot({path:path.join(out,'desktop-smoke.png')});
   const report={exeBytes:(await fs.stat(exe)).size,startupMs:Math.round(startupMs),embeddedOnly:true,webview:browser.version(),sourceBytesVerified:true,wbAndMatrixTransfer:true,projectDownload:true,externalPageRequests:remote.length,notes:'Hosted Windows runner; one CDP-enabled test launch; download destination controlled by CDP, not native save-dialog validation.'};await fs.writeFile(path.join(out,'desktop-report.json'),JSON.stringify(report,null,2));console.log('PASS actual WebView2 EXE',JSON.stringify(report));
- }finally{if(browser)await browser.close().catch(()=>{});try{execFileSync('taskkill',['/PID',String(app.pid),'/T','/F'],{stdio:'ignore'})}catch(_){}}
+ }finally{await fs.writeFile(path.join(logdir,'exe-process.log'),procLog.join('\n')).catch(()=>{});if(browser)await browser.close().catch(()=>{});try{execFileSync('taskkill',['/PID',String(app.pid),'/T','/F'],{stdio:'ignore'})}catch(_){}}
 })().catch(e=>{console.error(e);process.exitCode=1});
