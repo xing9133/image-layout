@@ -15,4 +15,34 @@ await page.goto(local('app.html'));const welcome=page.locator('#mWn[open]');try{
 await page.locator('[data-a="assayMatrix"]').evaluate(e=>e.click());const frame=page.frameLocator('#assayMatrixFrame');await frame.locator('#rows').fill('Control');await frame.locator('#cols').fill('Image');await frame.locator('#build').click();await frame.locator('#files').setInputFiles(files.slice(0,1));await frame.locator('#fill').click();await frame.locator('#export').click();await page.waitForFunction(()=>document.querySelectorAll('image[data-sci-source^="matrix-"]').length===1&&!document.querySelector('#assayMatrixDialog').open);
 assert.deepEqual(errors,[]);assert.deepEqual(remote,[]);
 console.log('PASS offline file:// main editor and embedded matrix transfer without network');
+
+const quick=page.locator('#sciQuick');
+assert.equal(await quick.locator('button').count(),8);
+assert.equal(await quick.locator('[data-quick="assayMatrix"]').isVisible(),true);
+assert.equal(await page.locator('#sciQuick [data-quick="sciTools"]').isEnabled(),true);
+await quick.locator('[data-quick="sciTools"]').click();
+assert.equal(await page.locator('#mSci').isVisible(),true);
+await page.locator('#sciClose').click();
+await page.locator('[data-a="lgEn"]').evaluate(e=>e.click());
+assert.equal(await quick.locator('[data-quick="sciTools"] [lang="en"]').isVisible(),true);
+assert.equal(await quick.locator('[data-quick="sciTools"] [lang="zh-CN"]').isVisible(),false);
+await page.locator('[data-a="lgZh"]').evaluate(e=>e.click());
+assert.equal(await quick.locator('[data-quick="sciTools"] [lang="zh-CN"]').isVisible(),true);
+await page.setViewportSize({width:1024,height:768});
+assert(await page.locator('#mView').evaluate(e=>e.getBoundingClientRect().width>250&&e.getBoundingClientRect().height>300));
+await quick.locator('[data-quick="assayMatrix"]').click();
+assert.equal(await page.locator('#assayMatrixDialog').isVisible(),true);
+await page.locator('#assayMatrixClose').click();
+for(const workspace of ['wb.html','matrix.html']){
+  await page.goto(local(workspace));
+  await page.setViewportSize({width:1280,height:800});
+  assert.equal(await page.locator('main').isVisible(),true);
+  assert.equal(await page.locator('header b').evaluate(e=>getComputedStyle(e).fontSize),'16px');
+  await page.setViewportSize({width:600,height:800});
+  const dimensions=await page.evaluate(()=>({w:document.documentElement.scrollWidth,v:innerWidth}));
+  assert(dimensions.w<=dimensions.v+2,workspace+' horizontal overflow '+JSON.stringify(dimensions));
+}
+assert.deepEqual(errors,[]);assert.deepEqual(remote,[]);
+console.log('PASS Stage 5.1/5.2 offline UI palette, bilingual shortcut delegation and responsive workspaces');
+
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
