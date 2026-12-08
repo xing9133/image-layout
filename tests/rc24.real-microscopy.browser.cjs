@@ -28,7 +28,7 @@ const dir=process.env.MICROSCOPY_DIR||'/tmp/rc24-microscopy',url='http://127.0.0
   // Test-only calibration; not a measurement of this dataset.
   await page.locator('#pixel').fill('0.5');await page.locator('#bar').fill('5');await page.locator('#scaleOn').check();
   // A per-cell scale bar override should survive merge generation.
-  await page.locator('#cellBar').fill('6');await page.locator('#applyRoi').click();
+  await page.locator('#editCell').selectOption(JSON.stringify(['Public','Actin']));await page.locator('#cellBar').fill('6');await page.locator('#applyRoi').click();
   await page.locator('#registered').check();await page.locator('#mergeBatch').click();
   await page.waitForFunction(()=>!document.querySelector('#mergeBatch').disabled);
   assert.equal(await page.locator('#preview image[data-sci-recipe]').count(),4,await page.locator('#status').textContent());
