@@ -58,3 +58,12 @@ assert.equal(crop({w:800,h:200},0,200,0,0),null);
 assert.equal(crop({w:800,h:200},20.5,10,0,0),null);
 assert.equal(crop({w:800,h:200},20,10,NaN,0),null);
 console.log('PASS fixed WB crop boundaries, exact dimensions and oversized template refusal');
+
+const la=wb.indexOf('function lanePositions('),lb=wb.indexOf('function matrixError(',la);
+const lanes=vm.runInNewContext(wb.slice(la,lb)+'\nlanePositions');
+assert.deepEqual(plain(lanes('',4)),[.125,.375,.625,.875]);
+assert.deepEqual(plain(lanes('12,36,62,88',4)),[.12,.36,.62,.88]);
+assert.equal(lanes('12,62,36,88',4),null);
+assert.equal(lanes('0,36,62,88',4),null);
+assert.equal(lanes('12,36,62',4),null);
+console.log('PASS manual lane centers and invalid input checks');
