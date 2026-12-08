@@ -122,6 +122,29 @@ assert.equal(await page.locator('[data-sci-workspace="wb"] [data-wb-label-level=
 assert.equal(await page.locator('[data-sci-workspace="wb"] [data-wb-label-level="short"]').count(),8);
 console.log('PASS WB hierarchical upper lines and editable short labels, compact aligned tiers and cross-canvas transfer');
 
+await page.locator('#sciQuick [data-quick="wbStudio"]').click();
+const [templateDL]=await Promise.all([page.waitForEvent('download'),wbFrame.locator('#saveLabelTemplate').click()]);
+const templateBytes=await fs.readFile(await templateDL.path()),labelTemplate=JSON.parse(templateBytes);
+assert.equal(labelTemplate.lanes,4);assert.equal(labelTemplate.upperGroups,'Control | 1-1\nOGD/R | 2-4');
+assert.equal(labelTemplate.groups,'− | 1-1\n− | 2-2\nshNC | 3-3\nshFOSL1 | 4-4');
+assert(!templateBytes.toString().includes('base64,'));
+await page.locator('#wbWorkspaceClose').click();
+const templatePage=await context.newPage();
+templatePage.on('pageerror',e=>errors.push(e.message));templatePage.on('request',r=>{if(/^https?:/.test(r.url()))remote.push(r.url())});
+await templatePage.goto(local('wb.html'));await templatePage.locator('#files').setInputFiles(files.slice(0,2));await templatePage.locator('#preview image').nth(1).waitFor({state:'attached'});
+await templatePage.locator('details:has(#groupTemplate) summary').click();
+await templatePage.locator('#loadLabelTemplate').setInputFiles({name:'WB-label-template.json',mimeType:'application/json',buffer:templateBytes});
+await templatePage.locator('#labelTemplateStatus').filter({hasText:'已读取 4 泳道模板'}).waitFor();
+assert.equal(await templatePage.locator('#upperGroups').inputValue(),'');
+await templatePage.locator('#lanes').fill('3');await templatePage.locator('#applyLabelTemplateAll').click();assert.equal(await templatePage.locator('#upperGroups').inputValue(),'');
+await templatePage.locator('#lanes').fill('4');
+templatePage.once('dialog',d=>d.accept());await templatePage.locator('#applyLabelTemplateAll').click();
+assert.equal(await templatePage.locator('#upperGroups').inputValue(),labelTemplate.upperGroups);
+await templatePage.locator('#fileList .file').first().click();assert.equal(await templatePage.locator('#groups').inputValue(),labelTemplate.groups);
+await templatePage.close();
+console.log('PASS reusable WB label-only JSON template: independent workspace load, no image bytes, lane mismatch guard and batch hierarchical application');
+
+
 
 
 
