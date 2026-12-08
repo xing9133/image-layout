@@ -32,7 +32,8 @@ const fs=require('node:fs/promises'),assert=require('node:assert/strict'),{creat
  await page.locator('#duplicateCrop').click();assert.equal(await page.locator('#fileList .file').count(),3);await page.locator('#axisLock').selectOption('x');const x0=await page.locator('#cx').inputValue();await page.locator('#canvas').focus();await page.keyboard.press('ArrowRight');assert.equal(await page.locator('#cx').inputValue(),x0);await page.locator('#syncAxis').selectOption('y');await page.locator('#syncPosition').click();console.log('PASS WB browser import, original-byte roundtrip, editable SVG export, duplicate crop and axis lock');
  await page.goto('http://127.0.0.1:8765/app.html');
  // First-run What's New modal opens after a short delay; dismiss it through its real UI.
- await page.locator('#mWn[open]').waitFor({state:'visible',timeout:5000});await page.locator('#mWnOk').click();await page.locator('#mWn[open]').waitFor({state:'hidden'});
+ await page.waitForTimeout(600);assert.equal(await page.locator('#mWn[open]').count(),0);
+ await page.locator('[data-a="news"]').first().evaluate(e=>e.click());await page.locator('#mWn[open]').waitFor({state:'visible'});await page.locator('#mWnOk').click();await page.locator('#mWn[open]').waitFor({state:'hidden'});
  await page.waitForSelector('[data-a="sciSaveProject"]',{state:'attached'});
  await page.locator('#mFile').setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:raw});
  await page.waitForSelector('image[data-sci-source]',{state:'attached'});
