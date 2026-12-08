@@ -10659,6 +10659,7 @@ const jpgInfo=u=>{const m=/^data:image\/jpe?g;base64,/i.exec(u||'');if(!m)return
     requestAnimationFrame(()=>setTimeout(()=>msg(np?`${s} CMYK ${n>1&&np<n?`(${np} without a colour profile)`:'without a colour profile'}: colours may look wrong here and in exports; convert ${it} to RGB (sRGB) in the app ${th} came from`
       :`${s} CMYK (with a colour profile): colours may differ slightly from the app ${th} came from; convert ${it} to sRGB there for exact colours`),50))};
 const sciOriginals=new Map();
+function sciSourceIds(e){return [e.getAttribute('data-sci-source'),...(e.getAttribute('data-sci-parents')||'').split(',')].filter(Boolean)}
 async function placeImg(f,u){const original=f;if(isTif(f)){try{f=await tifPng(f)}catch(e){return msg(e.message)}}
   let d=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)}).catch(()=>'');
   const m=new Image();m.src=d;await m.decode().catch(()=>0);if(!m.naturalWidth)return msg('Cannot read '+f.name);
@@ -13420,7 +13421,7 @@ wnStart()
   function closeWB(){panel.hidden=true}
   A.wbStudio=openWB;
   const matrixDialog=$('assayMatrixDialog'),matrixFrame=$('assayMatrixFrame');A.assayMatrix=()=>{if(!matrixFrame.getAttribute('src'))matrixFrame.src='matrix.html';if(!matrixDialog.open)matrixDialog.showModal()};$('assayMatrixClose').onclick=()=>matrixDialog.close();
-  window.addEventListener('message',e=>{if(e.source!==matrixFrame.contentWindow||e.data?.type!=='svguest-matrix-import')return;try{if(typeof e.data.svg!=='string')throw Error('Invalid matrix SVG');const g=doImport(e.data.svg,'Assay matrix');const refs=new Set([...g.querySelectorAll('image[data-sci-source]')].map(el=>el.getAttribute('data-sci-source')));for(const src of Array.isArray(e.data.sources)?e.data.sources:[]){if(typeof src.id==='string'&&src.id.startsWith('matrix-')&&refs.has(src.id)&&src.file instanceof File)sciOriginals.set(src.id,src.file)}e.source.postMessage({type:'svguest-matrix-imported',ok:true},'*');matrixDialog.close();msg('Assay matrix placed on current canvas')}catch(err){e.source.postMessage({type:'svguest-matrix-imported',ok:false,error:err.message},'*');msg('Matrix import failed: '+err.message)}});
+  window.addEventListener('message',e=>{if(e.source!==matrixFrame.contentWindow||e.data?.type!=='svguest-matrix-import')return;try{if(typeof e.data.svg!=='string')throw Error('Invalid matrix SVG');const g=doImport(e.data.svg,'Assay matrix');const refs=new Set([...g.querySelectorAll('[data-sci-source]')].flatMap(sciSourceIds));for(const src of Array.isArray(e.data.sources)?e.data.sources:[]){if(typeof src.id==='string'&&src.id.startsWith('matrix-')&&refs.has(src.id)&&src.file instanceof File)sciOriginals.set(src.id,src.file)}e.source.postMessage({type:'svguest-matrix-imported',ok:true},'*');matrixDialog.close();msg('Assay matrix placed on current canvas')}catch(err){e.source.postMessage({type:'svguest-matrix-imported',ok:false,error:err.message},'*');msg('Matrix import failed: '+err.message)}});
   A.lgToggle=()=>lgSet(LNG==='zh'?'en':'zh');
   document.getElementById('wbWorkspaceClose').addEventListener('click',closeWB);
   window.addEventListener('message',e=>{
@@ -13457,7 +13458,7 @@ wnStart()
   async function sciHash(blob){if(!globalThis.crypto?.subtle)return null;const bytes=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')}
   function sciProjectData(blob){return new Promise((ok,no)=>{const reader=new FileReader();reader.onload=()=>ok(reader.result);reader.onerror=()=>no(reader.error);reader.readAsDataURL(blob)})}
   async function sciSaveProject(){
-    if(!root||sciProjectBusy)return;const svg=svgText(),filename=name,images=[...root.querySelectorAll('image')],ids=[...new Set(images.map(e=>e.getAttribute('data-sci-source')).filter(Boolean))],missing=images.filter(e=>!sciOriginals.has(e.getAttribute('data-sci-source'))).length;
+    if(!root||sciProjectBusy)return;const svg=svgText(),filename=name,images=[...root.querySelectorAll('image')],tracked=[...root.querySelectorAll('[data-sci-source]')],ids=[...new Set(tracked.flatMap(sciSourceIds))],missing=images.filter(e=>!e.closest('[data-sci-source]')||sciSourceIds(e.closest('[data-sci-source]')).some(id=>!sciOriginals.has(id))).length;
     sciProjectBusy=true;try{const sources=[];for(const id of ids){const f=sciOriginals.get(id);if(f)sources.push({id,name:f.name,mime:f.type,modified:f.lastModified,data:await sciProjectData(f),sha256:await sciHash(f)})}dl(new Blob([JSON.stringify({format:'svguest-figure-project',version:1,name:filename,svg,sources,untrackedImageCount:missing})],{type:'application/json'}),outName('.figure.json'));msg(missing?sciTxt('Project saved. '+missing+' image(s) lack tracked originals; archive them separately.','工程已保存，'+missing+' 张图未关联原件，请另行归档。'):sciTxt('Project and tracked originals saved','已保存工程及关联原始图像'))}catch(e){msg('Project save failed: '+e.message)}finally{sciProjectBusy=false}
   }
   function sciOpenProject(){
