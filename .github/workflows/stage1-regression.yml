@@ -1,0 +1,28 @@
+name: Stage 1 regression
+on:
+  push:
+    branches: [stage1-core-reliability]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/stage1.test.cjs
+      - run: npm install --no-save playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - name: Browser regression
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/stage1-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/wb.html >/dev/null && break; sleep 1; done
+          node tests/stage1.browser.cjs
