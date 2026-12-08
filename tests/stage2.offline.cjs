@@ -11,10 +11,32 @@ const imported=Date.now()-start,metrics=await page.evaluate(()=>{const t=perform
 assert(metrics.urls);assert(metrics.markup<200000,JSON.stringify(metrics));assert(metrics.ms<15000,JSON.stringify(metrics));
 const [dl]=await Promise.all([page.waitForEvent('download',{timeout:120000}),page.locator('#export').click()]);const svg=await fs.readFile(await dl.path(),'utf8');const matches=[...svg.matchAll(/href="data:image\/png;base64,([^"]+)"/g)];assert.equal(matches.length,48);assert.deepEqual(Buffer.from(matches[0][1],'base64'),buf);assert(!svg.includes('href="blob:'));assert.equal(await page.locator('#preview image').count(),48);
 console.log('PASS offline 48-panel raster stress',JSON.stringify({sourceBytes:buf.length*48,importMs:imported,sixRendersMs:Math.round(metrics.ms),previewMarkupBytes:metrics.markup,exportBytes:Buffer.byteLength(svg)}));
-await page.goto(local('app.html'));const welcome=page.locator('#mWn[open]');try{await welcome.waitFor({state:'visible',timeout:2000});await page.locator('#mWnOk').click()}catch(_){}
+await page.goto(local('app.html'));assert.equal(await page.locator('#wbFrame').getAttribute('src'),null);assert.equal(await page.locator('#assayMatrixFrame').getAttribute('src'),null);const welcome=page.locator('#mWn[open]');try{await welcome.waitFor({state:'visible',timeout:2000});await page.locator('#mWnOk').click()}catch(_){}
 await page.locator('[data-a="assayMatrix"]').evaluate(e=>e.click());const frame=page.frameLocator('#assayMatrixFrame');await frame.locator('#rows').fill('Control');await frame.locator('#cols').fill('Image');await frame.locator('#build').click();await frame.locator('#files').setInputFiles(files.slice(0,1));await frame.locator('#fill').click();await frame.locator('#export').click();await page.waitForFunction(()=>document.querySelectorAll('image[data-sci-source^="matrix-"]').length===1&&!document.querySelector('#assayMatrixDialog').open);
 assert.deepEqual(errors,[]);assert.deepEqual(remote,[]);
 console.log('PASS offline file:// main editor and embedded matrix transfer without network');
+
+const wbFrame=page.frameLocator('#wbFrame');
+for(const protein of ['Target one','Target two']){
+  await page.locator('#sciQuick [data-quick="wbStudio"]').click();
+  if(protein==='Target one')await wbFrame.locator('#files').setInputFiles({name:'mixed-wb.png',mimeType:'image/png',buffer:buf});
+  await wbFrame.locator('#preview image').waitFor({state:'attached'});
+  assert((await wbFrame.locator('#preview image').first().getAttribute('href')).startsWith('blob:'));
+  await wbFrame.locator('#protein').fill(protein);
+  await wbFrame.locator('#export').click();
+  await page.waitForFunction(()=>document.querySelector('#wbWorkspace').hidden);
+}
+assert.equal(await page.locator('image[data-sci-source^="wb-"]').count(),2);
+assert.equal(await page.locator('image[data-sci-source^="matrix-"]').count(),1);
+const [mixedDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#sciQuick [data-quick="sciSaveProject"]').click()]);
+const mixed=JSON.parse(await fs.readFile(await mixedDownload.path(),'utf8'));
+assert(mixed.svg.includes('Target one')&&mixed.svg.includes('Target two'));
+assert(mixed.sources.some(s=>s.id.startsWith('wb-'))&&mixed.sources.some(s=>s.id.startsWith('matrix-')));
+for(const s of mixed.sources)assert.deepEqual(Buffer.from(s.data.split(',')[1],'base64'),buf);
+assert.equal(mixed.untrackedImageCount,0);
+assert(!mixed.svg.includes('href="blob:'));
+console.log('PASS Stage 5 mixed figure: two appended WB groups, matrix, editable labels, exact source bytes and Blob preview');
+
 
 const quick=page.locator('#sciQuick');
 assert.equal(await quick.locator('button').count(),8);
