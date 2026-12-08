@@ -26,7 +26,7 @@ for(const dpi of [300,600,1200]){
 assert.throws(()=>encode(new Uint8Array(4),2,2,300));
 assert.throws(()=>encode(new Uint8Array(4),1,1,0));
 assert.throws(()=>encode(new Uint8Array(4),100000,100000,300));
-const begin=wb.indexOf('function makeSvg(){'),finish=wb.indexOf('async function svgText(',begin);
+const begin=wb.indexOf('function sharedHeaderPlan('),finish=wb.indexOf('async function svgText(',begin);
 assert(begin>=0&&finish>begin,'WB layout extraction anchors');
 const layout=vm.runInNewContext(wb.slice(begin,finish)+'\nmakeSvg()',{
   saveFields(){},panels:[{crop:{x:0,y:0,w:800,h:200},height:22,lanes:4},{crop:{x:0,y:0,w:600,h:300},height:22,lanes:4}],
@@ -36,6 +36,14 @@ assert.equal(layout.items.length,2);
 for(const i of layout.items){assert(Math.abs(i.mw/i.mh-i.p.crop.w/i.p.crop.h)<1e-10);assert(i.mh<=22&&i.mw<=140)}
 assert(!wb.includes('preserveAspectRatio="none"'));
 console.log('PASS WB aspect ratio and maximum height');
+const share=vm.runInNewContext(wb.slice(begin,finish)+'\nsharedHeaderPlan',{lanePositions:(raw,n)=>raw==='invalid'?null:raw?raw.split(',').map(Number):Array.from({length:n},(_,i)=>(i+.5)/n)});
+const sharedFixture={p:{laneCenters:''},mw:80,lanes:4,groups:[{label:'Control',start:1,end:2}],upper:[],conditions:[]};
+assert.equal(share([sharedFixture,structuredClone(sharedFixture)],true).enabled,true);
+assert.equal(share([sharedFixture,{...sharedFixture,mw:81}],true).enabled,false);
+assert.equal(share([sharedFixture,{...sharedFixture,p:{laneCenters:'0.1,0.4,0.6,0.9'}}],true).enabled,false);
+assert.equal(share([sharedFixture,{...sharedFixture,groups:[{label:'Different',start:1,end:2}]}],true).enabled,false);
+assert.equal(share([sharedFixture,sharedFixture],false).enabled,false);
+console.log('PASS WB shared header compatibility and opt-in');
 assert(app.includes('width.baseVal.value*sx*U'));
 assert(app.includes('sc(sciMatrix(t))*U*72/25.4'));
 assert(app.includes('getScreenCTM()'));
