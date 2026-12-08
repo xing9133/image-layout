@@ -26,7 +26,8 @@ for(const dpi of [300,600,1200]){
 assert.throws(()=>encode(new Uint8Array(4),2,2,300));
 assert.throws(()=>encode(new Uint8Array(4),1,1,0));
 assert.throws(()=>encode(new Uint8Array(4),100000,100000,300));
-const begin=wb.indexOf('function makeSvg(){'),finish=wb.indexOf('async function svgText()',begin);
+const begin=wb.indexOf('function makeSvg(){'),finish=wb.indexOf('async function svgText(',begin);
+assert(begin>=0&&finish>begin,'WB layout extraction anchors');
 const layout=vm.runInNewContext(wb.slice(begin,finish)+'\nmakeSvg()',{
   saveFields(){},panels:[{crop:{x:0,y:0,w:800,h:200},height:22,lanes:4},{crop:{x:0,y:0,w:600,h:300},height:22,lanes:4}],
   $:k=>({value:k==='figWidth'?170:8}),parseRows:()=>[],parseGroups:()=>[]
