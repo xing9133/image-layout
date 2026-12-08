@@ -1,0 +1,47 @@
+// Stage 1 regression checks. Run: node tests/stage1.test.cjs
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const app=fs.readFileSync('app.html','utf8'),wb=fs.readFileSync('wb.html','utf8');
+for(const [name,html] of [['app',app],['wb',wb]]) {
+  const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
+  assert(scripts.length>0);
+  scripts.forEach((m,i)=>new vm.Script(m[1],{filename:name+'-script-'+i+'.js'}));
+  console.log('PASS '+name+' JavaScript syntax');
+}
+const start=app.indexOf('function sciTiffBytes('),end=app.indexOf('async function exportTiff(',start);
+assert(start>0&&end>start);
+const encode=vm.runInNewContext(app.slice(start,end)+'\nsciTiffBytes');
+for(const dpi of [300,600,1200]){
+  const pixels=Uint8ClampedArray.from([255,0,0,255,0,255,0,255,0,0,255,255,255,255,255,255]);
+  const b=encode(pixels,2,2,dpi),v=new DataView(b.buffer);
+  assert.equal(v.getUint16(0,true),0x4949);assert.equal(v.getUint16(2,true),42);
+  const p=v.getUint32(4,true),n=v.getUint16(p,true),tags=new Map();
+  for(let i=0;i<n;i++){const a=p+2+i*12;tags.set(v.getUint16(a,true),[v.getUint16(a+2,true),v.getUint32(a+4,true),v.getUint32(a+8,true)])}
+  const val=k=>tags.get(k)[2];
+  assert.equal(val(256),2);assert.equal(val(257),2);assert.equal(val(259),1);assert.equal(val(262),2);assert.equal(val(277),3);assert.equal(val(279),12);assert.equal(val(296),2);
+  assert.equal(v.getUint32(val(282),true)/v.getUint32(val(282)+4,true),dpi);
+  assert.equal(v.getUint32(val(283),true)/v.getUint32(val(283)+4,true),dpi);
+  assert.deepEqual(Array.from(b.slice(val(273))),[255,0,0,0,255,0,0,0,255,255,255,255]);
+  console.log('PASS TIFF RGB pixel bytes and '+dpi+' dpi metadata');
+}
+assert.throws(()=>encode(new Uint8Array(4),2,2,300));
+assert.throws(()=>encode(new Uint8Array(4),1,1,0));
+assert.throws(()=>encode(new Uint8Array(4),100000,100000,300));
+const begin=wb.indexOf('function makeSvg(){'),finish=wb.indexOf('async function svgText()',begin);
+const layout=vm.runInNewContext(wb.slice(begin,finish)+'\nmakeSvg()',{
+  saveFields(){},panels:[{crop:{x:0,y:0,w:800,h:200},height:22,lanes:4},{crop:{x:0,y:0,w:600,h:300},height:22,lanes:4}],
+  $:k=>({value:k==='figWidth'?170:8}),parseRows:()=>[],parseGroups:()=>[]
+});
+assert.equal(layout.items.length,2);
+for(const i of layout.items){assert(Math.abs(i.mw/i.mh-i.p.crop.w/i.p.crop.h)<1e-10);assert(i.mh<=22&&i.mw<=140)}
+assert(!wb.includes('preserveAspectRatio="none"'));
+console.log('PASS WB aspect ratio and maximum height');
+assert(app.includes('width.baseVal.value*sx*U'));
+assert(app.includes('sc(sciMatrix(t))*U*72/25.4'));
+assert(app.includes('getScreenCTM()'));
+assert(app.includes('low||unknown?'));
+console.log('PASS preflight unit formula source checks');
+assert(wb.includes('original:f'));
+assert(wb.includes('data:await readData(original)'));
+assert(app.includes('sciOriginals.set(sourceId,original)'));
+assert(app.includes('data:await sciProjectData(f)'));
+console.log('PASS source preservation wiring checks (browser roundtrip tested separately)');
