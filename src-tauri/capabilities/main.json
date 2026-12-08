@@ -1,0 +1,8 @@
+{
+  "identifier": "local-ui-only",
+  "description": "Local HTML UI with no privileged commands",
+  "windows": [
+    "main"
+  ],
+  "permissions": []
+}
