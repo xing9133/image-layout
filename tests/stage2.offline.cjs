@@ -2,7 +2,10 @@ const {chromium}=require('playwright'),fs=require('node:fs/promises'),assert=req
 (async()=>{const browser=await chromium.launch({headless:true,...(process.env.BROWSER_CHANNEL?{channel:process.env.BROWSER_CHANNEL}:{})});try{
 const context=await browser.newContext({acceptDownloads:true,offline:true}),page=await context.newPage(),errors=[],remote=[];
 page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url()))remote.push(r.url())});
-const local=name=>pathToFileURL(path.resolve(name)).href;
+const launcher='启动科研组图工作站.html',rootNames=(await fs.readdir(process.cwd())).sort();
+assert.deepEqual(rootNames,['system','使用说明.txt',launcher].sort());
+const local=name=>pathToFileURL(path.resolve(name==='app.html'?launcher:path.join('system',name))).href;
+
 await page.goto(local('matrix.html'));await page.locator('#template').selectOption('custom');await page.locator('#rows').fill(Array.from({length:6},(_,i)=>'Group '+(i+1)).join('\n'));await page.locator('#cols').fill(Array.from({length:8},(_,i)=>'Image '+(i+1)).join('\n'));await page.locator('#build').click();
 const base=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=512;c.height=512;const g=c.getContext('2d'),im=g.createImageData(512,512);let n=12345;for(let i=0;i<im.data.length;i+=4){n=(Math.imul(n,1664525)+1013904223)>>>0;im.data[i]=n>>>24;im.data[i+1]=n>>>16&255;im.data[i+2]=n>>>8&255;im.data[i+3]=255}g.putImageData(im,0,0);return c.toDataURL('image/png').split(',')[1]});
 const buf=Buffer.from(base,'base64'),files=Array.from({length:48},(_,i)=>({name:'field-'+i+'.png',mimeType:'image/png',buffer:buf}));
@@ -11,7 +14,7 @@ const imported=Date.now()-start,metrics=await page.evaluate(()=>{const t=perform
 assert(metrics.urls);assert(metrics.markup<200000,JSON.stringify(metrics));assert(metrics.ms<15000,JSON.stringify(metrics));
 const [dl]=await Promise.all([page.waitForEvent('download',{timeout:120000}),page.locator('#export').click()]);const svg=await fs.readFile(await dl.path(),'utf8');const matches=[...svg.matchAll(/href="data:image\/png;base64,([^"]+)"/g)];assert.equal(matches.length,48);assert.deepEqual(Buffer.from(matches[0][1],'base64'),buf);assert(!svg.includes('href="blob:'));assert.equal(await page.locator('#preview image').count(),48);
 console.log('PASS offline 48-panel raster stress',JSON.stringify({sourceBytes:buf.length*48,importMs:imported,sixRendersMs:Math.round(metrics.ms),previewMarkupBytes:metrics.markup,exportBytes:Buffer.byteLength(svg)}));
-await page.goto(local('app.html'));assert.equal(await page.locator('#wbFrame').getAttribute('src'),null);assert.equal(await page.locator('#assayMatrixFrame').getAttribute('src'),null);const welcome=page.locator('#mWn[open]');try{await welcome.waitFor({state:'visible',timeout:2000});await page.locator('#mWnOk').click()}catch(_){}
+await page.goto(local('app.html'));await page.waitForURL('**/system/app.html');await page.locator('#sciQuick').waitFor({state:'visible'});assert.equal(await page.locator('#wbFrame').getAttribute('src'),null);assert.equal(await page.locator('#assayMatrixFrame').getAttribute('src'),null);const welcome=page.locator('#mWn[open]');try{await welcome.waitFor({state:'visible',timeout:2000});await page.locator('#mWnOk').click()}catch(_){}
 await page.locator('[data-a="assayMatrix"]').evaluate(e=>e.click());const frame=page.frameLocator('#assayMatrixFrame');await frame.locator('#rows').fill('Control');await frame.locator('#cols').fill('Image');await frame.locator('#build').click();await frame.locator('#files').setInputFiles(files.slice(0,1));await frame.locator('#fill').click();await frame.locator('#export').click();await page.waitForFunction(()=>document.querySelectorAll('image[data-sci-source^="matrix-"]').length===1&&!document.querySelector('#assayMatrixDialog').open);
 assert.deepEqual(errors,[]);assert.deepEqual(remote,[]);
 console.log('PASS offline file:// main editor and embedded matrix transfer without network');
