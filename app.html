@@ -13422,6 +13422,14 @@ wnStart()
   A.wbStudio=openWB;
   const matrixDialog=$('assayMatrixDialog'),matrixFrame=$('assayMatrixFrame');A.assayMatrix=()=>{if(!matrixFrame.getAttribute('src'))matrixFrame.src='matrix.html';if(!matrixDialog.open)matrixDialog.showModal()};$('assayMatrixClose').onclick=()=>matrixDialog.close();
   window.addEventListener('message',e=>{if(e.source!==matrixFrame.contentWindow||e.data?.type!=='svguest-matrix-import')return;try{if(typeof e.data.svg!=='string')throw Error('Invalid matrix SVG');const g=doImport(e.data.svg,'Assay matrix');const refs=new Set([...g.querySelectorAll('[data-sci-source]')].flatMap(sciSourceIds));for(const src of Array.isArray(e.data.sources)?e.data.sources:[]){if(typeof src.id==='string'&&src.id.startsWith('matrix-')&&refs.has(src.id)&&src.file instanceof File)sciOriginals.set(src.id,src.file)}e.source.postMessage({type:'svguest-matrix-imported',ok:true},'*');matrixDialog.close();msg('Assay matrix placed on current canvas')}catch(err){e.source.postMessage({type:'svguest-matrix-imported',ok:false,error:err.message},'*');msg('Matrix import failed: '+err.message)}});
+  // Matrix PDF bridge: one local page, no network or silent conversion warnings.
+  let matrixPdfBusy=false;
+  window.addEventListener('message',async e=>{
+    if(e.source!==matrixFrame.contentWindow||e.data?.type!=='svguest-matrix-pdf')return;
+    const {requestId,file}=e.data,reply=(data)=>e.source.postMessage({type:'svguest-matrix-pdf-result',requestId,...data},'*');
+    if(typeof requestId!=='string'||!(file instanceof File)||!/\.pdf$/i.test(file.name)||file.size>20*1024*1024||matrixPdfBusy)return reply({error:'PDF invalid, too large, or converter busy'});
+    matrixPdfBusy=true;try{const source=await pdfSource(file);if(source.count!==1)throw Error('Matrix import accepts single-page PDF only; split pages first');const p=await pdfConvert(source,0);if(p.note)throw Error('PDF conversion warning: '+p.note);reply({svg:p.svg})}catch(err){reply({error:err.message})}finally{matrixPdfBusy=false}
+  });
   A.lgToggle=()=>lgSet(LNG==='zh'?'en':'zh');
   document.getElementById('wbWorkspaceClose').addEventListener('click',closeWB);
   window.addEventListener('message',e=>{
