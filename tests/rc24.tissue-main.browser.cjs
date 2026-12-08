@@ -56,6 +56,21 @@ const dir=process.env.TISSUE_DIR||'/tmp/rc24-tissue',url='http://127.0.0.1:8765'
   await page.keyboard.press('Control+Shift+g');const ungrouped=await state();
   for(let i=0;i<2;i++){assert.deepEqual(ungrouped[i].images,initial[i].images);for(const k of ['x','y','w','h'])assert(Math.abs(ungrouped[i].b[k]-redone[i].b[k])<.015)}
   pass('RC2.5 real mixed tissue panels group, move, undo, redo and ungroup');
+  // Select complete panels (not their clipped internal image nodes).
+  await page.evaluate(()=>{ctx=root;setSel([...root.querySelectorAll('[data-sci-workspace="matrix"]')]);view.focus()});
+  await page.locator('[data-a="al"]').first().evaluate(e=>e.click());
+  const aligned=await state();assert(Math.abs(aligned[0].b.x-aligned[1].b.x)<.015);
+  for(let i=0;i<2;i++){assert.deepEqual(aligned[i].images,initial[i].images);assert(Math.abs(aligned[i].b.w-ungrouped[i].b.w)<.015)}
+  await page.keyboard.press('Control+z');
+  const unaligned=await state();for(let i=0;i<2;i++)assert(Math.abs(unaligned[i].b.x-ungrouped[i].b.x)<.015);
+  pass('Real tissue panel alignment preserves clip IDs, source and size; undo restores geometry');
+  await page.evaluate(()=>{const e=root.querySelector('[data-sci-workspace="matrix"]');ctx=e.parentNode;setSel([e]);view.focus()});
+  await page.keyboard.press('Control+2');assert.equal(await page.evaluate(()=>lkd(root.querySelector('[data-sci-workspace="matrix"]'))),true);
+  assert.equal(await page.evaluate(()=>sel.length),0);
+  await page.keyboard.press('Control+Alt+2');assert.equal(await page.evaluate(()=>lkd(root.querySelector('[data-sci-workspace="matrix"]'))),false);
+  await page.keyboard.press('Escape');
+  pass('Real panel lock, deselection and unlock');
+
   const [d]=await Promise.all([page.waitForEvent('download'),page.locator('[data-a="sciSaveProject"]').first().evaluate(e=>e.click())]);const fig=JSON.parse(await fs.readFile(await d.path(),'utf8'));
   assert.equal(fig.untrackedImageCount,0);assert(fig.sources.some(s=>s.sha256===sha(tissue.buffer)));assert(fig.sources.some(s=>s.sha256===sha(ihc.buffer)));assert.deepEqual(errors,[]);
   pass('Mixed tissue Figure keeps originals and editable clip references');
