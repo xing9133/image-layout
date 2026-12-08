@@ -6,7 +6,7 @@ license = "GPL-3.0-only"
 description = "Scientific Figure Portable desktop edition, based on svguest"
 
 [build-dependencies]
-tauri-build = "=2.7.4"
+tauri-build = "=2.8.0"
 
 [dependencies]
 tauri = { version = "=2.13.0", features = [] }
