@@ -18,6 +18,13 @@ jobs:
           node-version: '22'
       - run: node tests/stage1.test.cjs
       - run: node tests/stage2.test.cjs
+      - name: Independent TIFF verification
+        run: |
+          python3 -m venv /tmp/tiff-check-venv
+          /tmp/tiff-check-venv/bin/pip install Pillow==11.3.0
+          /tmp/tiff-check-venv/bin/python tests/tiff-independent.py /tmp/tiff-check
+          node tests/tiff-independent.cjs /tmp/tiff-check
+          /tmp/tiff-check-venv/bin/python tests/tiff-independent.py /tmp/tiff-check
       - run: npm install --no-save playwright@1.51.1
       - run: npx playwright install --with-deps chromium
       - name: Browser regression
