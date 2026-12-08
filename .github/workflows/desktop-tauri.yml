@@ -1,0 +1,58 @@
+name: Windows desktop EXE candidate
+on:
+  push:
+    branches: [desktop-tauri]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: desktop-tauri-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  desktop:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare exact core assets and icon
+        run: python scripts/prepare_desktop.py
+      - name: Build Windows x64 portable executable
+        shell: pwsh
+        run: |
+          rustup default stable-x86_64-pc-windows-msvc
+          cargo build --release --manifest-path src-tauri/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-Item src-tauri/target/release/scientific-figure.exe | Select-Object Name,Length
+      - name: Install test-only Playwright client
+        run: npm install --no-save playwright@1.51.1
+      - name: Test compiled EXE using actual WebView2
+        shell: pwsh
+        run: |
+          node tests/desktop-webview.cjs src-tauri/target/release/scientific-figure.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Prepare candidate only after test success
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path desktop-candidate
+          Copy-Item src-tauri/target/release/scientific-figure.exe desktop-candidate/ScientificFigure_Portable.exe
+          Copy-Item src-tauri/Cargo.lock desktop-candidate/Cargo.lock
+          Copy-Item LICENSE desktop-candidate/LICENSE.txt
+          Copy-Item docs/desktop-zh.md desktop-candidate/使用说明.md
+          Copy-Item desktop-dist/desktop-source-manifest.json desktop-candidate/
+          $hash=(Get-FileHash desktop-candidate/ScientificFigure_Portable.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  ScientificFigure_Portable.exe" | Set-Content desktop-candidate/SHA256SUMS.txt
+      - name: Upload tested desktop candidate and reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: scientific-figure-desktop-win-x64-candidate
+          path: |
+            desktop-candidate/
+            desktop-report/
+          if-no-files-found: error
+          retention-days: 14
