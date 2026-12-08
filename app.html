@@ -2587,14 +2587,17 @@ let memo=null;
 const cached=(m,key,f)=>{if(!memo)return f();const c=memo[m];c.has(key)||c.set(key,f());return c.get(key)},memoize=f=>{if(memo)return f();memo={c:new Map(),k:new Map()};try{return f()}finally{memo=null}};
 // clipOf(e): e's clipPath; hcp(e): a clipped child of group e (cached per structure and clip version, svn and cpv: per dv, every move threw it away); fb(e,V): e's native box in user units
 const clipOf=e=>{const c=byId(refId(e.getAttribute('clip-path')||e.style.clipPath));return c&&c.getAttribute('clipPathUnits')!=='objectBoundingBox'&&c};
+// Legacy WB files placed the clip on a single-image wrapper and included a synthetic white backdrop.
+const wbClipParent=e=>{const p=e?.parentElement;return e?.localName==='image'&&e.getAttribute('data-sci-source')?.startsWith('wb-')&&p?.localName==='g'&&p.childElementCount===1&&clipOf(p)?p:null};
+const wbLegacyBackdrop=(e,p=e?.parentElement)=>e?.localName==='rect'&&p?.getAttribute('data-sci-workspace')==='wb'&&p.firstElementChild===e&&e.getAttribute('fill')==='white'&&!e.hasAttribute('x')&&!e.hasAttribute('y')&&!e.hasAttribute('stroke')&&!e.hasAttribute('transform')&&!!p.querySelector('g[clip-path] > image[data-sci-source^="wb-"]');
 const cq=new WeakMap,hcp=e=>{const c=cq.get(e),v=svn+'/'+cpv;if(c&&c[0]===v)return c[1];const r=!!e.querySelector('[clip-path]');cq.set(e,[v,r]);return r},
-  fb=(e,V)=>{if(isGrp(e)||e.hasAttribute('clip-path')||e.style.clipPath)return bbox(e);const r=e.getBoundingClientRect(),s=Z*k;return r.width||r.height?rb((r.left-V.left-tx)/s+vb.x,(r.top-V.top-ty)/s+vb.y,r.width/s,r.height/s):null};
+  fb=(e,V)=>{if(isGrp(e)||e.hasAttribute('clip-path')||e.style.clipPath||wbClipParent(e))return bbox(e);const r=e.getBoundingClientRect(),s=Z*k;return r.width||r.height?rb((r.left-V.left-tx)/s+vb.x,(r.top-V.top-ty)/s+vb.y,r.width/s,r.height/s):null};
 // Bounding boxes, in user units. lbox: e's own box (getBBox), clipped by its clip-path. mbox(e,M): the box of e
 // under matrix M, exact for circles, ellipses and straight paths even when rotated (it maps the points, not the
 // corners of the local box). bbox(e): mbox with e's full transform, the box the selection and snapping use.
 // Wrap batches of calls in memoize() so parent matrices and clip boxes are computed once.
 function lbox(e){let b=null;
-  if(isGrp(e)&&hcp(e)){for(const c of e.children)if(isG(c))b=un(b,mbox(c,lm(c)))}
+  if(isGrp(e)&&hcp(e)){for(const c of e.children)if(isG(c)&&!wbLegacyBackdrop(c,e))b=un(b,mbox(c,lm(c)))}
   else try{const r=e.getBBox();if(r.width||r.height)b=rb(r.x,r.y,r.width,r.height)}catch(_){}
   const cp=b&&clipOf(e);
   if(cp){const c=cached('k',cp,()=>{let c=null;
@@ -2610,14 +2613,14 @@ function pts(e){const n=e.localName,v=a=>e[a].baseVal.value,d=n==='path'&&e.getA
     if(isNaN(x+y))return null;p.push([x,y])}
   return p.length?p:null}
 function mbox(e,M){if(!M.b&&!M.c||!M.a&&!M.d||isGrp(e)&&e.getElementsByTagName('*').length>BIG)return tb(lbox(e),M);let b=null,p;const n=e.localName,v=a=>e[a].baseVal.value;
-  if(isGrp(e)){for(const c of e.children)if(isG(c))b=un(b,mbox(c,c.hasAttribute('transform')?M.multiply(lm(c)):M))}
+  if(isGrp(e)){for(const c of e.children)if(isG(c)&&!wbLegacyBackdrop(c,e))b=un(b,mbox(c,c.hasAttribute('transform')?M.multiply(lm(c)):M))}
   else if(n==='circle'||n==='ellipse'){const rx=v(n==='circle'?'r':'rx'),ry=v(n==='circle'?'r':'ry'),q=M.transformPoint({x:v('cx'),y:v('cy')}),w=hypot(M.a*rx,M.c*ry),h=hypot(M.b*rx,M.d*ry);b=rb(q.x-w,q.y-h,2*w,2*h)}
   else b=(p=pts(e))?pb(p,M):tb(lbox(e),M);
   const cp=b&&clipOf(e);
   if(cp){let c=null;const K=M.multiply(lm(cp));for(const r of cp.children)if(isG(r))c=un(c,mbox(r,K.multiply(lm(r))));if(c)b=isect(b,c)}
   return b}
 // pm(e): ctm of e's parent (memoized); bbox(e): e's box in root's user units, without stroke, or null
-const pm=e=>cached('c',e.parentNode,()=>ctm(e.parentNode)),bbox=e=>mbox(e,e.hasAttribute('transform')?pm(e).multiply(lm(e)):pm(e));
+const pm=e=>cached('c',e.parentNode,()=>ctm(e.parentNode)),bbox=e=>{e=wbClipParent(e)||e;if(wbLegacyBackdrop(e))return null;return mbox(e,e.hasAttribute('transform')?pm(e).multiply(lm(e)):pm(e))};
 // applyM(M,els): moves els by M, given in root's coordinates; a connector moved without its object loses that end
 function applyM(M,els=sel){lkDet(els);const c=new Map;for(const e of els){const p=e.parentNode,Q=c.get(p)||(P=>(c.set(p,P=P.inverse().multiply(M).multiply(P)),P))(ctm(p));setT(e,Q.multiply(lm(e)))}}
 
@@ -8236,12 +8239,12 @@ function sizes(){if(!root)return;const g=new Map(),t0=performance.now();
 // pick(t): [t's top-level object, its parent], looking into layers; grab(t,whole): the part under the pointer
 // (a whole text), or pick
 function pick(t){let c=root;for(;;){let e=t;while(e.parentNode!==c)e=e.parentNode;if(isLayer(e)&&e!==t){c=e;continue}return[e,c]}}
-function grab(t,whole){const e=t.closest('text')||t;return whole?pick(t):[e,e.parentNode]}
+function grab(t,whole){const e=wbClipParent(t)||t.closest('text')||t;return whole?pick(t):[e,e.parentNode]}
 // thru(f): runs f with the overlays click-through, for elementFromPoint
 const thru=f=>{const o=[gw,$('mCap'),...H.children];o.forEach(x=>x.style.pointerEvents='none');try{return f()}finally{o.forEach(x=>x.style.pointerEvents='')}};
 // hit(e): the element under the pointer, with overlays made click-through for the test (thru). A thin line or a
 // small mark painted above within 4 px wins over a filled area, so thin strokes stay easy to pick.
-function hit(e){return thru(()=>{const ef=(x,y)=>{let t=document.elementFromPoint(e.clientX+x,e.clientY+y);while(t&&t.namespaceURI!==NS.svg)t=t.parentNode;return t!==root&&root.contains(t)?t:null},
+function hit(e){return thru(()=>{const ef=(x,y)=>{let t=document.elementFromPoint(e.clientX+x,e.clientY+y);while(t&&t.namespaceURI!==NS.svg)t=t.parentNode;if(wbLegacyBackdrop(t))t=document.elementsFromPoint(e.clientX+x,e.clientY+y).find(n=>n.namespaceURI===NS.svg&&n!==root&&root.contains(n)&&!isGrp(n)&&!wbLegacyBackdrop(n));return t&&t!==root&&root.contains(t)?t:null},
     thin=t=>{const r=t.getBoundingClientRect();return min(r.width,r.height)<6||t.localName==='line'||gcs(t).fill==='none'},t=ef(0,0);
     if(t&&(t.closest('text')||thin(t)))return t;
     for(let r=1,t0=performance.now();r<5;r++)for(const[x,y]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){if(performance.now()-t0>40)return t;const n=ef(x*r,y*r);if(n&&(!t||n!==t&&t.compareDocumentPosition(n)&4&&thin(n)))return n}
@@ -8255,7 +8258,7 @@ function bd(t){if(t.localName!=='rect'||sel.some(s=>s.contains(t))||gcs(t).fill=
 // goes into them; touch also takes anything the box crosses. Leaves are measured with getBoundingClientRect, which
 // is far faster than bbox on files with 100k elements.
 function boxed(c,R,tch){const o=[],V=view.getBoundingClientRect(),s=Z*k,big=c.childElementCount>BIG,B=big?rb((R.x-vb.x)*s+tx+V.left,(R.y-vb.y)*s+ty+V.top,R.w*s,R.h*s):R;
-  for(const x of cands(c)){const q=big?(r=>rb(r.x,r.y,r.width,r.height))(x.getBoundingClientRect()):fb(x,V);if(!q||!isect(q,B))continue;
+  for(const x of cands(c)){if(wbLegacyBackdrop(x))continue;const q=big?(r=>rb(r.x,r.y,r.width,r.height))(x.getBoundingClientRect()):fb(x,V);if(!q||!isect(q,B))continue;
     q.x>=B.x&&q.y>=B.y&&q.x+q.w<=B.x+B.w&&q.y+q.h<=B.y+B.h?o.push(x):isGrp(x)?add(o,boxed(x,R,tch)):tch&&(big||touches(x,R))&&o.push(x)}return o}
 // cands(c,lk): c's selectable children, layers opened; lk includes locked ones. lkAny(): anything in the document is
 // locked (one native query per document version, so files without locks skip a lookup per element: 100k per box select)
@@ -8321,7 +8324,7 @@ let tool='sel',G=null; // the current tool (data-t); the nodes lifted into the g
 const GWL=!/AppleWebKit/.test(navigator.userAgent)||/Chrome|Chromium|Edg/.test(navigator.userAgent); // the ghost may be composited
 const touches=(e,R)=>{const L=outl(e);return!L||L.some(l=>l.length===1?inR(l[0],R):l.some((q,i)=>i&&sr(l[i-1],q,R)))};
 // esc(): Esc's ladder: crop, Layers window, drag, point editing, tool, then up one group
-function esc(){if(CR)return cropX();if(Pop.x)return popX();if(G){lkRs(D);ghostOff();D=null}else if(ped){ped=null;hud()}else if(tool!=='sel')setTool('sel');else if(!top_(ctx)){const c=ctx;ctx=c.parentNode;setSel([c])}else setSel([])}
+function esc(){if(CR)return cropX();if(Pop.x)return popX();if(G){lkRs(D);ghostOff();D=null}else if(ped){ped=null;hud()}else if(tool!=='sel')setTool('sel');else if(ctx?.closest?.('[data-sci-workspace="wb"]')){ctx=root;setSel([])}else if(!top_(ctx)){const c=ctx;ctx=c.parentNode;setSel([c])}else setSel([])}
 // setTool(t): switches tool (applying an open crop)
 function setTool(t){CR&&t!=='crop'&&cropOK();tool=t;const v=$('mTools').querySelector(`.menu [data-t="${t}"]`),g=v&&v.closest('.dd').firstChild;g&&g.dataset.t!==t&&(g.dataset.t=t,g.parentNode.classList.contains('gr')||g.firstChild.replaceWith(v.firstChild.cloneNode(true)));$('mTools').querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('mCap').style.cursor=t==='sel'?'default':t==='text'?'text':'crosshair';t==='crop'&&!CR&&sel.length===1&&sel[0].localName==='image'&&cropGo(sel[0])}
 
@@ -9066,7 +9069,7 @@ function flipSel(h){
 // clip-path. Pixels are never touched.
 let CR=null; // the crop session, null when none
 // cropK(v): the crop clipPath that clip-path v names, else null
-const cropK=v=>{const K=byId(refId(v));return K&&/^crop/.test(K.id)&&K.childElementCount===1&&K.firstElementChild.localName==='rect'&&K};
+const cropK=v=>{const K=byId(refId(v));return K&&(/^crop/.test(K.id)||K.getAttribute('data-wb-crop')==='1')&&K.childElementCount===1&&K.firstElementChild.localName==='rect'&&K};
 const cropGo=s=>{const v=n=>s[n].baseVal.value,ib=rb(v('x'),v('y'),v('width'),v('height'));if(!(ib.w>0&&ib.h>0))return msg('This photo has no size to crop');
   const K=cropK(stGet(s,'clip-path')),q=K&&K.firstElementChild,c=q&&isect(rb(...['x','y','width','height'].map(n=>+q.getAttribute(n)||0)),ib);
   CR={s,ib,m:ctm(s),r:c&&c.w>0&&c.h>0?c:{...ib}};CR.r1={...CR.r};quiet(()=>s.setAttribute('data-mcr',''));
@@ -13526,11 +13529,11 @@ wnStart()
       // Append, never replace an earlier WB group in the current Figure.
       const placed=doImport(e.data.svg,'WB figure','wb');
       const referenced=new Set([...placed.querySelectorAll('image[data-sci-source]')].map(e=>e.getAttribute('data-sci-source')));for(const src of Array.isArray(e.data.sources)?e.data.sources:[]){if(typeof src.id==='string'&&src.id.startsWith('wb-')&&referenced.has(src.id)&&src.file instanceof File)sciOriginals.set(src.id,src.file)}
-      e.source.postMessage({type:'svguest-wb-imported',ok:true},'*');
-      closeWB();
+      e.source.postMessage({type:'svguest-wb-imported',requestId:e.data.requestId,ok:true},'*');
+      closeWB();ctx=root;setSel([]);view.tabIndex=-1;view.focus({preventScroll:true});
       msg(placed.getAttribute('data-sci-placement')==='inside'?'WB 已添加，可继续编辑':'WB 已添加，请检查页面范围，必要时使用适合内容的页面尺寸');
     }catch(err){
-      e.source.postMessage({type:'svguest-wb-imported',ok:false,error:err.message},'*');
+      e.source.postMessage({type:'svguest-wb-imported',requestId:e.data.requestId,ok:false,error:err.message},'*');
       msg('\u65e0\u6cd5\u653e\u5165 WB \u56fe\u7ec4\uff1a'+err.message);
     }
   });
