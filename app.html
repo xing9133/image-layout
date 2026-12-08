@@ -2788,14 +2788,32 @@ function relink(ns,map){if(!map.size)return;const fix=v=>v.replace(/url\(\s*(['"
 // pfx(nodes,c): gives their ids a fresh prefix c<n>_ so an import can't collide; returns [prefix, map]
 const pfx=(ns,c)=>{let n=1;while(root.querySelector(`[id^="${c}${n}_"]`))n++;const m=new Map;for(const d of ns)for(const x of[d,...d.querySelectorAll('[id]')])x.id&&m.set(x.id,x.id=c+n+'_'+x.id);relink(ns,m);return[c+n+'_',m]};
 // doImport(txt,name): adds an SVG as one group, its defs moved into the document's
-function doImport(txt,nm){const r=document.adoptNode(parse(txt,false).documentElement),[pre,pm]=pfx([...r.children],'i');lkCut([...r.children],pm);
+
+/* Choose a free slot in root user units, preserving dimensions. If the page is full, stage below it. */
+function sciWorkspaceSlot(b,page,occupied,gap){
+  const valid=q=>q&&[q.x,q.y,q.w,q.h].every(Number.isFinite)&&q.w>=0&&q.h>=0;
+  if(!valid(b)||!valid(page)||!(gap>=0)||b.w<=0||b.h<=0)return null;
+  const boxes=occupied.filter(valid);
+  const X=[page.x,...boxes.map(q=>Math.max(page.x,q.x+q.w+gap))],Y=[page.y,...boxes.map(q=>Math.max(page.y,q.y+q.h+gap))];
+  const xs=[...new Set(X)].filter(x=>x+b.w<=page.x+page.w+1e-6).sort((a,b)=>a-b);
+  const ys=[...new Set(Y)].filter(y=>y+b.h<=page.y+page.h+1e-6).sort((a,b)=>a-b);
+  const free=(x,y)=>boxes.every(q=>x+b.w+gap<=q.x+1e-6||q.x+q.w+gap<=x+1e-6||y+b.h+gap<=q.y+1e-6||q.y+q.h+gap<=y+1e-6);
+  if(boxes.length<=160)for(const y of ys)for(const x of xs)if(free(x,y))return {x,y,outside:false};
+  return {x:page.x,y:boxes.reduce((v,q)=>Math.max(v,q.y+q.h),page.y+page.h)+gap,outside:true};
+}
+function sciPlaceWorkspace(g){
+  const occupied=[];
+  function walk(p){for(const e of p.children){if(e===g||!isG(e)||getComputedStyle(e).display==='none')continue;if(e.contains(g)||isLayer(e)){walk(e);continue}try{const q=bbox(e);if(q)occupied.push(q)}catch(_){}}}
+  try{walk(root);const b=bbox(g),p=sciWorkspaceSlot(b,{x:vb.x,y:vb.y,w:vb.w,h:vb.h},occupied,3/U);if(!p)return 'unknown';applyM(T(p.x-b.x,p.y-b.y),[g]);return p.outside?'outside':'inside'}catch(_){return 'unknown'}
+}
+function doImport(txt,nm,workspace=false){const r=document.adoptNode(parse(txt,false).documentElement),[pre,pm]=pfx([...r.children],'i');lkCut([...r.children],pm);
   const b=r.viewBox.baseVal,hv=r.hasAttribute('viewBox'),uI=hv?unitOf(r,b.width):25.4/96,
     g=mk('g',{id:pre+'g','inkscape:label':nm.replace(/\.svg$/i,'')}),p=curParent();
   for(const a of r.attributes)if(!a.prefix&&!/^(id|width|height|viewBox|x|y|version|preserveAspectRatio|xmlns)$/.test(a.name))g.setAttribute(a.name,a.value);
   for(const c of[...r.children])if(c.localName==='defs'){const d=defs();while(c.firstChild)d.appendChild(c.firstChild)}else if(isG(c)||c.localName==='style')g.appendChild(c);else if(/^(clipPath|mask|marker|pattern|symbol|linearGradient|radialGradient|filter)$/.test(c.localName))defs().appendChild(c);
   for(const l of[...g.getElementsByTagName('g')])isLayer(l)&&l.removeAttributeNS(NS.inkscape,'groupmode');
   setT(g,ctm(p).inverse().multiply(T(vb.x,vb.y)).multiply(S(uI/U)).multiply(T(hv?-b.x:0,hv?-b.y:0)));
-  p.appendChild(g);fgCut([g],pm);ctx=p;setSel([g],1);commit();cmykChk(g);return g}
+  p.appendChild(g);fgCut([g],pm);if(workspace){g.setAttribute('data-sci-workspace',workspace);g.setAttribute('data-sci-placement',sciPlaceWorkspace(g))}ctx=p;setSel([g],1);commit();cmykChk(g);return g}
 // cfm(q,yes,no,x): an async confirm; where the host blocks confirm() (noM), the #mCf dialog
 let noM=0;const cfm=async(q,y,n='Cancel',x='')=>{if(!noM){const t=performance.now(),r=confirm(q+x);if(r||performance.now()-t>30)return r;noM=1}
   const d=$('mCf'),b=d.querySelectorAll('button');d.querySelector('p').textContent=q;b[0].textContent=y;b[1].textContent=n;d.returnValue='';d.onclick=e=>e.target.tagName==='BUTTON'&&d.close(e.target.value);d.showModal();return new Promise(r=>d.onclose=()=>r(d.returnValue==='ok'))};
@@ -13467,7 +13485,7 @@ wnStart()
   function closeWB(){panel.hidden=true}
   A.wbStudio=openWB;
   const matrixDialog=$('assayMatrixDialog'),matrixFrame=$('assayMatrixFrame');A.assayMatrix=()=>{if(!matrixFrame.getAttribute('src'))matrixFrame.src='matrix.html';if(!matrixDialog.open)matrixDialog.showModal()};$('assayMatrixClose').onclick=()=>matrixDialog.close();
-  window.addEventListener('message',e=>{if(e.source!==matrixFrame.contentWindow||e.data?.type!=='svguest-matrix-import')return;try{if(typeof e.data.svg!=='string')throw Error('Invalid matrix SVG');const g=doImport(e.data.svg,'Assay matrix');const refs=new Set([...g.querySelectorAll('[data-sci-source]')].flatMap(sciSourceIds));for(const src of Array.isArray(e.data.sources)?e.data.sources:[]){if(typeof src.id==='string'&&src.id.startsWith('matrix-')&&refs.has(src.id)&&src.file instanceof File)sciOriginals.set(src.id,src.file)}e.source.postMessage({type:'svguest-matrix-imported',ok:true},'*');matrixDialog.close();msg('Assay matrix placed on current canvas')}catch(err){e.source.postMessage({type:'svguest-matrix-imported',ok:false,error:err.message},'*');msg('Matrix import failed: '+err.message)}});
+  window.addEventListener('message',e=>{if(e.source!==matrixFrame.contentWindow||e.data?.type!=='svguest-matrix-import')return;try{if(typeof e.data.svg!=='string')throw Error('Invalid matrix SVG');const g=doImport(e.data.svg,'Assay matrix','matrix');const refs=new Set([...g.querySelectorAll('[data-sci-source]')].flatMap(sciSourceIds));for(const src of Array.isArray(e.data.sources)?e.data.sources:[]){if(typeof src.id==='string'&&src.id.startsWith('matrix-')&&refs.has(src.id)&&src.file instanceof File)sciOriginals.set(src.id,src.file)}e.source.postMessage({type:'svguest-matrix-imported',ok:true},'*');matrixDialog.close();msg(g.getAttribute('data-sci-placement')==='inside'?'Assay matrix added / 已添加实验矩阵':'Assay matrix added; review placement, fit page to content if needed / 已添加，请检查页面范围')}catch(err){e.source.postMessage({type:'svguest-matrix-imported',ok:false,error:err.message},'*');msg('Matrix import failed: '+err.message)}});
   // Matrix PDF bridge: one local page, no network or silent conversion warnings.
   let matrixPdfBusy=false;
   window.addEventListener('message',async e=>{
@@ -13483,11 +13501,11 @@ wnStart()
     try{
       if(typeof e.data.svg!=='string'||!root)throw Error('Invalid WB SVG or no open figure');
       // Append, never replace an earlier WB group in the current Figure.
-      const placed=doImport(e.data.svg,'WB figure');
+      const placed=doImport(e.data.svg,'WB figure','wb');
       const referenced=new Set([...placed.querySelectorAll('image[data-sci-source]')].map(e=>e.getAttribute('data-sci-source')));for(const src of Array.isArray(e.data.sources)?e.data.sources:[]){if(typeof src.id==='string'&&src.id.startsWith('wb-')&&referenced.has(src.id)&&src.file instanceof File)sciOriginals.set(src.id,src.file)}
       e.source.postMessage({type:'svguest-wb-imported',ok:true},'*');
       closeWB();
-      msg('\u5df2\u5c06 WB \u56fe\u7ec4\u653e\u5165\u5f53\u524d\u753b\u5e03\uff0c\u53ef\u7ee7\u7eed\u5355\u72ec\u7f16\u8f91');
+      msg(placed.getAttribute('data-sci-placement')==='inside'?'WB 已添加，可继续编辑':'WB 已添加，请检查页面范围，必要时使用适合内容的页面尺寸');
     }catch(err){
       e.source.postMessage({type:'svguest-wb-imported',ok:false,error:err.message},'*');
       msg('\u65e0\u6cd5\u653e\u5165 WB \u56fe\u7ec4\uff1a'+err.message);
