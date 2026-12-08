@@ -13408,7 +13408,7 @@ function wnStart(){
   if(!WNV||ls('sgSeen')===WNV)return;
   ls('sgSeen',WNV);
   if(ls('sgSeen')!==WNV)return;
-  requestAnimationFrame(()=>setTimeout(wnOpen,350));
+  // Portable edition: do not interrupt active work with a delayed modal. The existing What's new command remains available.
 }
 // ══ 61 Events ════
 view.addEventListener('pointerdown',down);addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);
