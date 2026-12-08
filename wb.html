@@ -12,6 +12,22 @@
 body.embedded{height:100dvh;min-height:0;overflow:hidden;grid-template-rows:minmax(0,1fr)}body.embedded main{height:100%;min-height:0;grid-template-rows:minmax(0,1fr);overflow:hidden}body.embedded .pane{height:100%;min-height:0;max-height:100%;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#8794a5 #e5e9ef;scrollbar-gutter:stable}body.embedded .left{overflow-y:scroll}body.embedded .left>.section{flex:0 0 auto}body.embedded .pane::-webkit-scrollbar{width:14px;display:block}body.embedded .pane::-webkit-scrollbar-track{background:#e5e9ef;border-radius:6px}body.embedded .pane::-webkit-scrollbar-thumb{background:#8794a5;border:3px solid #e5e9ef;border-radius:8px}body.embedded .pane::-webkit-scrollbar-thumb:hover{background:#687789}body.embedded>header{display:none}body.embedded main{grid-template-columns:minmax(165px,.85fr) minmax(150px,1fr) minmax(205px,1.1fr);grid-template-rows:1fr;gap:7px;padding:8px;overflow:auto}body.embedded .pane{border-radius:6px}body.embedded .canvas img{max-height:calc(100vh - 125px)}body.embedded #back{display:none}
 @media(max-width:960px){body.embedded main{grid-template-columns:minmax(155px,.9fr) minmax(140px,1fr) minmax(195px,1.1fr);grid-template-rows:1fr;gap:6px;padding:6px}body.embedded .canvas img{max-height:calc(100vh - 110px)}}
 </style>
+<style>
+/* Stage 5.1: shared scientific workstation palette, outside image pixels. */
+:root{--line:#dce3ed;--blue:#2563b8;--muted:#52647a;color:#233247;background:#eef2f7;accent-color:#2563b8}
+header{background:#f8fafc;padding-inline:18px;gap:14px}
+header b{font-size:16px;letter-spacing:.01em}
+.pane{border-radius:10px;box-shadow:0 2px 6px #263b550b}
+.section{padding:14px 12px}.section h3{font-size:12px;color:#394e67;letter-spacing:.02em}
+button,.btn{border-radius:7px;min-height:32px;font-weight:500}
+button.primary:not(:disabled):hover{background:#1d4f97;color:white;border-color:#1d4f97}
+button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #2563b8;outline-offset:2px}
+input,select{border-radius:6px;border-color:#cbd5e1}
+.stagebar{background:#f8fafc}.right h3{font-size:14px;color:#233247}
+.preview{border-radius:8px;background:#f8fafc}
+.empty{color:#64748b}.help,.small{line-height:1.65}
+@media(max-width:620px){header{flex-wrap:wrap;height:auto;padding:8px 12px;gap:6px}header span{display:none}}
+</style>
 </head>
 <body>
 <header><b>WB 图片处理</b><span>原图导入 · 膜图裁剪 · 论文排版</span><i class="spacer"></i><button id="back">返回 svguest</button></header>
