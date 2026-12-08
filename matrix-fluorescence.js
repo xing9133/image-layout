@@ -5,8 +5,8 @@ function fluorescenceWindow(samples,lo,hi,max){
   const out=new Uint8Array(samples.length);for(let i=0;i<samples.length;i++)out[i]=Math.max(0,Math.min(255,Math.round((samples[i]-lo)*255/(hi-lo))));return out
 }
 function fluorescenceRGB(channels,n){
-  const out=new Uint8ClampedArray(n*4);
-  for(const c of channels){if(![0,1,2].includes(c.color)||c.values.length!==n)throw Error('通道尺寸不一致');for(let i=0;i<n;i++)out[4*i+c.color]=c.values[i]}
+  const out=new Uint8ClampedArray(n*4),seen=new Set();
+  for(const c of channels){if(seen.has(c.color)||![0,1,2].includes(c.color)||c.values.length!==n)throw Error('通道重复或尺寸不一致');seen.add(c.color);for(let i=0;i<n;i++)out[4*i+c.color]=c.values[i]}
   for(let i=0;i<n;i++)out[4*i+3]=255;return out
 }
 async function fluorescenceRead(asset){
@@ -23,3 +23,10 @@ async function fluorescenceRead(asset){
   }finally{bmp.close();cv.width=cv.height=0}
 }
 async function fluorescencePng(rgba,w,h,name){const cv=document.createElement('canvas');cv.width=w;cv.height=h;try{cv.getContext('2d').putImageData(new ImageData(rgba,w,h),0,0);const blob=await new Promise(ok=>cv.toBlob(ok,'image/png'));if(!blob)throw Error('显示图生成失败');return new File([blob],name,{type:'image/png'})}finally{cv.width=cv.height=0}}
+
+// Validate saved display provenance against the original assets, not filenames.
+function fluorescenceRecipeValid(a,assets){
+  const r=a.recipe;if(!r)return true;
+  if(!['channel','merge'].includes(r.kind)||!Array.isArray(r.parents)||!Array.isArray(r.profiles)||r.parents.length!==r.profiles.length||new Set(r.parents).size!==r.parents.length||new Set(r.profiles.map(p=>p?.color)).size!==r.profiles.length||!(r.kind==='channel'?r.parents.length===1:r.parents.length>=2&&r.parents.length<=3))return false;
+  return r.parents.every((id,i)=>{const p=r.profiles[i],source=assets.find(x=>x.id===id&&!x.recipe);return !!source&&source.w===a.w&&source.h===a.h&&p&&[0,1,2].includes(p.color)&&Array.isArray(p.range)&&p.range.length===2&&p.range.every(Number.isInteger)&&p.range[0]>=0&&p.range[1]<=65535&&p.range[1]>p.range[0]});
+}
