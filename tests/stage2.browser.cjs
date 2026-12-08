@@ -74,6 +74,28 @@ await page.goto(url+'/app.html');await page.locator('[data-a="assayMatrix"]').ev
 const [vfig]=await Promise.all([page.waitForEvent('download'),page.locator('[data-a="sciSaveProject"]').evaluate(e=>e.click())]);const vproj=JSON.parse(await fs.readFile(await vfig.path(),'utf8'));assert.equal(vproj.sources.filter(s=>s.id.startsWith('matrix-')).length,2);assert(vproj.svg.includes('FITC-A'));assert.equal(vproj.untrackedImageCount,0);assert.deepEqual(errors,[]);
 console.log('PASS Stage 2.12 native vector plot, unsafe SVG refusal, unique clip IDs and main Figure provenance');
 
+await page.locator('[data-a="sciTools"]').evaluate(e=>e.click());
+const [archive]=await Promise.all([page.waitForEvent('download',{timeout:120000}),page.locator('#sciArchiveSave').evaluate(e=>e.click())]);
+assert(archive.suggestedFilename().endsWith('.submission.zip'));
+const verify=require('node:child_process').spawnSync('python3',['-c',[
+'import sys, zipfile, json, hashlib',
+'with zipfile.ZipFile(sys.argv[1]) as z:',
+' assert z.testzip() is None',
+' m=json.loads(z.read("manifest.json"))',
+' q=json.loads(z.read("preflight.json"))',
+' assert m["sourceRecordsComplete"] and len(m["sources"])==2',
+' assert q["format"]=="image-layout-preflight" and q["checks"]',
+' assert hashlib.sha256(z.read("figure.svg")).hexdigest()==m["figure"]["sha256"]',
+' assert b"FITC-A" in z.read("figure.svg")',
+' for s in m["sources"]:',
+'  b=z.read(s["path"])',
+'  assert len(b)==s["bytes"] and hashlib.sha256(b).hexdigest()==s["sha256"]',
+'  assert b.decode()==sys.argv[2]',
+' assert len(set(z.namelist()))==len(z.namelist())',
+].join('\n'),await archive.path(),plot],{encoding:'utf8'});assert.equal(verify.status,0,verify.stderr||String(verify.error));await page.locator('#sciClose').click();assert.deepEqual(errors,[]);
+console.log('PASS Stage 4.5 submission ZIP, independently verified source bytes, SHA-256, CRC and fresh QC');
+
+
 
 await page.goto(url+'/matrix.html');await page.locator('#template').selectOption('prism');await page.locator('#rows').fill('Outcome');await page.locator('#cols').fill('Plot A');await page.locator('#build').click();await page.locator('#files').setInputFiles(vectors.slice(0,1));await page.waitForFunction(()=>document.querySelectorAll('#assets>div').length===1&&!document.querySelector('#fill').disabled);await page.locator('#fill').click();
 await page.locator('#plotFont').selectOption('Arial');await page.locator('#plotPt').fill('8');const pt=await page.locator('#preview [data-matrix-vector] text').evaluate(t=>{const m=t.getCTM(),svg=t.ownerSVGElement;return {font:t.getAttribute('font-family'),text:t.textContent,pt:Number(t.getAttribute('font-size'))*Math.hypot(m.a,m.b)/(svg.getBoundingClientRect().width/svg.viewBox.baseVal.width)*72/25.4}});assert.equal(pt.font,'Arial');assert.equal(pt.text,'FITC-A');assert(Math.abs(pt.pt-8)<.01,JSON.stringify(pt));
