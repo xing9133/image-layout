@@ -1,0 +1,84 @@
+// End-to-end demonstration, NOT a biological experiment. Public images and synthetic bar chart.
+const {chromium}=require('playwright'),fs=require('node:fs/promises'),path=require('node:path'),assert=require('node:assert/strict'),{createHash}=require('node:crypto');
+const dir='/tmp/complex-figure',out=path.join(dir,'output'),url='http://127.0.0.1:8765';
+const sha=b=>createHash('sha256').update(b).digest('hex');
+(async()=>{
+ await fs.mkdir(out,{recursive:true});
+ const read=async(name,type)=>({name,mimeType:type,buffer:await fs.readFile(path.join(dir,name))});
+ const wbFile=await read('Western_Blot.png','image/png'),brain=await read('Brain_IBA1.jpg','image/jpeg'),ihc=await read('CD68_IHC.jpg','image/jpeg'),flow=await read('Flow_CD45.png','image/png'),meta=JSON.parse(await fs.readFile(path.join(dir,'microscopy.json'),'utf8'));
+ const channels=await Promise.all(meta.names.map(n=>read(n,'image/tiff')));
+ // Fully editable demonstration bar chart; no significance or biological claims.
+ const barSvg='<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160"><g font-family="Arial" font-size="10" fill="#222"><text x="120" y="15" text-anchor="middle">Synthetic example values</text><path d="M36 25V128H224" fill="none" stroke="#222" stroke-width="1.2"/>'+[0,1,2,3].map((n)=>'<text x="30" y="'+(131-n*30)+'" text-anchor="end">'+n+'</text><path d="M32 '+(128-n*30)+'H36" stroke="#222"/>').join('')+[1.2,2.1,1.65].map((v,i)=>{const x=55+i*58,y=128-v*30;return '<rect x="'+x+'" y="'+y+'" width="31" height="'+(128-y)+'" fill="'+['#8f99a6','#5685b3','#c28a72'][i]+'" stroke="#333"/><path d="M'+(x+15.5)+' '+(y-7)+'v14m-6 -14h12m-12 14h12" stroke="#333" fill="none"/><text x="'+(x+15.5)+'" y="142" text-anchor="middle">Demo '+(i+1)+'</text>'}).join('')+'<text x="12" y="80" transform="rotate(-90 12 80)" text-anchor="middle">Illustrative units</text></g></svg>';
+ const bar={name:'Demo_bars.svg',mimeType:'image/svg+xml',buffer:Buffer.from(barSvg)};
+ const browser=await chromium.launch({headless:true}),context=await browser.newContext({acceptDownloads:true,viewport:{width:1700,height:1200}}),page=await context.newPage(),errors=[];
+ const report={status:'in_progress',checks:[],notes:'Independent public samples and synthetic bar chart. Not a scientific result. No actual scale calibration supplied.'};
+ page.on('pageerror',e=>errors.push(e.message));const pass=x=>{report.checks.push(x);console.log('PASS '+x)};
+ const save=async(p,action,name)=>{const [d]=await Promise.all([p.waitForEvent('download',{timeout:120000}),action()]);const b=await fs.readFile(await d.path());if(name)await fs.writeFile(path.join(out,name),b);return b};
+ const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));
+ async function build(template,cols,files,letter,width,ratio='1'){
+  await p.goto(url+'/matrix.html');await p.locator('#template').selectOption(template);await p.locator('#rows').fill('Public');await p.locator('#cols').fill(cols.join('\n'));await p.locator('#build').click();
+  await p.locator('#width').fill(String(width));await p.locator('#ratio').selectOption(ratio);await p.locator('#letter').fill(letter);await p.locator('#hideRowLabels').check();
+  await p.locator('#files').setInputFiles(files);await p.waitForFunction(n=>document.querySelectorAll('#assets>div').length===n&&!document.querySelector('#fill').disabled,files.length);await p.locator('#fill').click();
+ }
+ const saveMatrix=()=>save(p,()=>p.locator('#save').click());
+ const roi=async(q)=>{for(const [k,v]of Object.entries(q))await p.locator('#roi'+k.toUpperCase()).fill(String(v))};
+ const imported=[];
+ async function addMatrix(bytes,tag){
+  await page.locator('[data-a="assayMatrix"]').first().evaluate(e=>e.click());const f=page.frameLocator('#assayMatrixFrame');
+  await f.locator('#load').setInputFiles({name:tag+'.json',mimeType:'application/json',buffer:bytes});await f.locator('#preview svg').waitFor({state:'attached'});
+  await f.locator('#export').click();await page.waitForFunction(()=>!document.querySelector('#assayMatrixDialog').open);
+  const id=await page.evaluate(()=>[...root.querySelectorAll('[data-sci-workspace="matrix"]')].at(-1).id);assert(!imported.includes(id));imported.push(id);return id;
+ }
+ try{
+  await page.goto(url+'/app.html');await page.locator('[data-a="wbStudio"]').first().evaluate(e=>e.click());const wb=page.frameLocator('#wbFrame');
+  await wb.locator('#files').setInputFiles(wbFile);await wb.locator('#preview image').waitFor({state:'attached'});
+  await wb.locator('#fixedW').fill('540');await wb.locator('#fixedH').fill('80');await wb.locator('#cropMode').selectOption('fixed');
+  await wb.locator('#cx').fill('345');await wb.locator('#cx').dispatchEvent('change');
+  await wb.locator('#lanes').fill('6');await wb.locator('#groups').fill('Demo 1 | 1-2\nDemo 2 | 3-4\nDemo 3 | 5-6');
+  await wb.locator('#figWidth').fill('100');await wb.locator('#gap').fill('3');await wb.locator('#labelPlacement').selectOption('side');
+  for(let i=0;i<3;i++){if(i)await wb.locator('#duplicateCrop').click();await wb.locator('#protein').fill('ROI '+(i+1));await wb.locator('#cy').fill(String([330,430,580][i]));await wb.locator('#cy').dispatchEvent('change')}
+  page.once('dialog',d=>d.accept());await wb.locator('#sharedHeader').check();await wb.locator('#preview svg[data-wb-shared-header="1"]').waitFor();
+  await wb.locator('#export').click();await page.waitForFunction(()=>document.querySelector('#wbWorkspace').hidden&&root.querySelectorAll('image[data-sci-source^="wb-"]').length===3);
+  const A=await page.evaluate(()=>root.querySelector('[data-sci-workspace="wb"]').id);pass('A: three fixed WB crops with shared groups and linked borders');
+  await build('prism',['Demo statistics'],[bar],'B',65,'1.5');const B=await addMatrix(await saveMatrix(),'bar');pass('B: editable vector bars, error bars and axis text');
+  await build('if',['DNA','Microtubules','Actin','Merge'],channels,'C',180,'1');
+  await p.locator('#blueCol').selectOption('DNA');await p.locator('#greenCol').selectOption('Microtubules');await p.locator('#redCol').selectOption('Actin');await p.locator('#mergeCol').selectOption('Merge');
+  for(const [i,n]of ['blue','green','red'].entries())await p.locator('#'+n+'Range').fill(meta.ranges[i].join(','));
+  await p.locator('#registered').check();await p.locator('#mergeBatch').click();await p.waitForFunction(()=>document.querySelectorAll('#preview image[data-sci-recipe]').length===4&&!document.querySelector('#mergeBatch').disabled);
+  const C=await addMatrix(await saveMatrix(),'fluorescence');pass('C: actual 16-bit DNA/MTS/Actin and derived RGB merge');
+  await build('if',['Brain IBA1'],[brain],'D',85,'1.5');await p.locator('#editCell').selectOption(JSON.stringify(['Public','Brain IBA1']));await roi({x:700,y:400,w:1200,h:1000});await p.locator('#applyRoi').click();
+  const D=await addMatrix(await saveMatrix(),'brain');pass('D: real brain tissue cropped ROI');
+  await build('ihc',['CD68 overview','Detail (crop)'],[ihc],'E',100,'1.3333333333');await p.locator('#editCell').selectOption(JSON.stringify(['Public','CD68 overview']));await roi({x:400,y:350,w:600,h:500});await p.locator('#insetTarget').selectOption(JSON.stringify(['Public','Detail (crop)']));await p.locator('#makeInset').click();await p.locator('#preview [data-matrix-inset-of]').waitFor({state:'attached'});
+  const E=await addMatrix(await saveMatrix(),'ihc');pass('E: real CD68 overview, linked crop and connectors');
+  await build('flow',['CD45 / SSC'],[flow],'F',85,'1.5');const F=await addMatrix(await saveMatrix(),'flow');pass('F: actual public flow cytometry raster plot');
+  const ids=[A,B,C,D,E,F];
+  // Arrange using the application's actual main-canvas transformation/commit API.
+  const layout=await page.evaluate(ids=>{
+    const groups=ids.map(id=>root.querySelector('[id="'+id+'"]')),mm=1/U;
+    const move=(e,x,y,w)=>{const b=bbox(e),s=w*mm/b.w;applyM(T(x*mm-b.x,y*mm-b.y).multiply(about(S(s),b.x,b.y)),[e]);return bbox(e)};
+    const a=move(groups[0],5,10,100),b=move(groups[1],112,10,63),y2=(Math.max(a.y+a.h,b.y+b.h)*U)+7;
+    const c=move(groups[2],5,y2,170),y3=(c.y+c.h)*U+7;
+    const d=move(groups[3],5,y3,80),f=move(groups[5],95,y3,80),y4=Math.max(d.y+d.h,f.y+f.h)*U+7;
+    const e=move(groups[4],5,y4,170),end=(e.y+e.h)*U+8;
+    // A is the WB workspace (no native letter); label it and clearly identify the figure as a test.
+    const top=mk('text',{x:5*mm,y:5*mm,'font-size':3*mm,'font-family':'Arial','font-weight':'bold',fill:'#222'},root,'SOFTWARE TEST ONLY | independent public samples + synthetic statistics');
+    mk('text',{x:5*mm,y:9*mm,'font-size':3.5*mm,'font-family':'Arial','font-weight':'bold',fill:'#111'},root,'A');
+    setPage(0,0,180*mm,end*mm);ctx=root;setSel([]);why='Complex Figure arrangement';commit();
+    const boxes=groups.map(g=>{const b=bbox(g);return {id:g.id,x:b.x*U,y:b.y*U,w:b.w*U,h:b.h*U}});
+    return {width:vb.w*U,height:vb.h*U,boxes,images:root.querySelectorAll('image').length,vector:root.querySelectorAll('[data-matrix-vector]').length,frames:root.querySelectorAll('[data-figkit="frame"]').length};
+  },ids);
+  assert.equal(layout.images,11);assert.equal(layout.vector,1);assert.equal(layout.frames,3);
+  for(let i=0;i<layout.boxes.length;i++)for(let j=i+1;j<layout.boxes.length;j++){const a=layout.boxes[i],b=layout.boxes[j];assert(Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)<.02||Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)<.02,JSON.stringify({a,b}))}
+  report.layout=layout;pass('Six panels on one real editor canvas; 11 image placements, 1 vector plot, no panel overlap');
+  const project=await save(page,()=>page.locator('[data-a="sciSaveProject"]').first().evaluate(e=>e.click()),'Complex_Figure.figure.json'),doc=JSON.parse(project);
+  assert.equal(doc.untrackedImageCount,0);for(const f of [wbFile,brain,ihc,flow,bar,...channels])assert(doc.sources.some(s=>s.sha256===sha(f.buffer)),f.name);
+  const svg=await page.evaluate(()=>svgText());await fs.writeFile(path.join(out,'Complex_Figure.svg'),svg);
+  const png=await save(page,()=>page.locator('[data-a="p300"]').first().evaluate(e=>e.click()),'Complex_Figure_300dpi.png');assert.equal(png.readUInt32BE(16),Math.round(layout.width/25.4*300));assert.equal(png.readUInt32BE(20),Math.round(layout.height/25.4*300));
+  const tiff=await save(page,()=>page.locator('[data-a="t600"]').first().evaluate(e=>e.click()),'Complex_Figure_600dpi.tiff');assert.equal(tiff.readUInt16LE(0),0x4949);const off=tiff.readUInt32LE(4),tags=new Map();for(let i=0;i<tiff.readUInt16LE(off);i++){const p=off+2+i*12;tags.set(tiff.readUInt16LE(p),tiff.readUInt32LE(p+8))}assert.equal(tags.get(256),Math.round(layout.width/25.4*600));assert.equal(tags.get(257),Math.round(layout.height/25.4*600));assert.equal(tiff.readUInt32LE(tags.get(282))/tiff.readUInt32LE(tags.get(282)+4),600);
+  report.exports={png:{width:png.readUInt32BE(16),height:png.readUInt32BE(20),bytes:png.length},tiff:{width:tags.get(256),height:tags.get(257),bytes:tiff.length},svg:Buffer.byteLength(svg),project:project.length};
+  await page.reload();const [chooser]=await Promise.all([page.waitForEvent('filechooser'),page.locator('[data-a="sciOpenProject"]').first().evaluate(e=>e.click())]);await chooser.setFiles({name:'Complex_Figure.figure.json',mimeType:'application/json',buffer:project});await page.waitForFunction(()=>root.querySelectorAll('image').length===11);
+  assert.equal(await page.evaluate(()=>root.querySelectorAll('[data-sci-workspace]').length),6);assert.deepEqual(errors,[]);
+  report.status='success';pass('Editable Figure project, PNG 300 DPI, TIFF 600 DPI, SVG and project reopen');
+ }catch(e){report.status='failure';report.failure=String(e.stack||e);await page.screenshot({path:path.join(out,'failure.png')}).catch(()=>{});throw e}
+ finally{report.errors=errors;await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
