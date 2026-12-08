@@ -1,0 +1,22 @@
+[package]
+name = "scientific-figure"
+version = "1.0.0"
+edition = "2021"
+license = "GPL-3.0-only"
+description = "Scientific Figure Portable desktop edition, based on svguest"
+
+[build-dependencies]
+tauri-build = "=2.7.4"
+
+[dependencies]
+tauri = { version = "=2.13.0", features = [] }
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = true
