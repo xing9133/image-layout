@@ -1,0 +1,21 @@
+// Unit checks for matrix layout and shared TIFF display policy.
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync('matrix.html','utf8'),tiff=fs.readFileSync('matrix-tiff.js','utf8');
+for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
+new vm.Script(tiff);
+const a=html.indexOf('function labels('),b=html.indexOf('function resolveCell(',a);
+assert(a>0&&b>a);
+const {labels,validLabels,geometry,matrixLayout}=vm.runInNewContext(html.slice(a,b)+'\n({labels,validLabels,geometry,matrixLayout})');
+const plain=x=>JSON.parse(JSON.stringify(x));
+assert.deepEqual(plain(labels('A\n B \n\nC')),['A','B','C']);
+assert(validLabels(['A','B'],['DAPI','IBA1']));
+assert(!validLabels(['A','A'],['DAPI']));
+assert(!validLabels([],['DAPI']));
+assert(!validLabels(Array.from({length:12},(_,i)=>String(i)),Array.from({length:12},(_,i)=>String(i))));
+const contained=geometry(400,200,30,30,'contain'),cropped=geometry(400,200,30,30,'crop');
+assert.deepEqual(plain(contained),{s:.075,x:0,y:7.5,w:30,h:15});
+assert.deepEqual(plain(cropped),{s:.15,x:-15,y:0,w:60,h:30});
+assert.equal(contained.w/contained.h,2);assert.equal(cropped.w/cropped.h,2);
+const l=matrixLayout(3,4,180,2,1,8);assert(l.w>0&&l.h===l.w);assert(Math.abs(l.left+4*l.w+6+2-180)<1e-9);
+assert(tiff.includes('const mx=bps===16?65535:255'));assert(!tiff.includes('if(S[k]>mx)'));
+console.log('PASS Stage 2 matrix geometry, label validation and fixed TIFF display policy');
