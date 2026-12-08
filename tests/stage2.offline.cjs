@@ -102,6 +102,27 @@ assert.equal(await frame.locator('#preview image').count(),1);
 await page.locator('#assayMatrixClose').click();
 console.log('PASS shared group template: Excel paste, validated batch groups/conditions, cross-workspace reuse and no silent relabeling');
 
+await page.locator('#sciQuick [data-quick="wbStudio"]').click();
+await wbFrame.locator('#upperGroups').fill('Control | 1-1\nOGD/R | 2-4');
+await wbFrame.locator('#groups').fill('− | 1-1\n− | 2-2\nshNC | 3-3\nshFOSL1 | 4-4');
+await wbFrame.locator('#conditions').fill('');
+page.once('dialog',d=>d.accept());await wbFrame.locator('#hierarchyAll').click();
+await wbFrame.locator('#preview [data-wb-label-level="upper"]').nth(3).waitFor({state:'attached'});
+const labels=await wbFrame.locator('#preview [data-wb-label-level]').evaluateAll(es=>es.map(e=>({kind:e.getAttribute('data-wb-label-level'),text:e.querySelector('text').textContent,y:Number(e.querySelector('text').getAttribute('y')),line:e.querySelector('path')?.getAttribute('d')||null})));
+assert.equal(labels.filter(x=>x.kind==='upper').length,4);
+assert.equal(labels.filter(x=>x.kind==='short').length,8);
+assert.equal(labels[0].y,labels[1].y);
+assert(labels[2].y>labels[0].y);
+assert(labels.filter(x=>x.kind==='upper').every(x=>/H/.test(x.line)));
+assert(labels.filter(x=>x.kind==='short').every(x=>x.line===null));
+await wbFrame.locator('#fileList .file').last().click();
+assert.equal(await wbFrame.locator('#upperGroups').inputValue(),'Control | 1-1\nOGD/R | 2-4');
+await wbFrame.locator('#export').click();await page.waitForFunction(()=>document.querySelector('#wbWorkspace').hidden);
+assert.equal(await page.locator('[data-sci-workspace="wb"] [data-wb-label-level="upper"]').count(),4);
+assert.equal(await page.locator('[data-sci-workspace="wb"] [data-wb-label-level="short"]').count(),8);
+console.log('PASS WB hierarchical upper lines and editable short labels, compact aligned tiers and cross-canvas transfer');
+
+
 
 
 const quick=page.locator('#sciQuick');
