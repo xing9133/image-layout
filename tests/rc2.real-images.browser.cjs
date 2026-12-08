@@ -53,9 +53,10 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
   await wb.locator('#gap').fill('3');
   await wb.locator('#preview svg[data-wb-label-placement="side"]').waitFor();
   const sideGeometry=await preview.evaluate(svg=>{
-    const boxes=[...svg.querySelectorAll('clipPath rect')].map(e=>e.getBBox());
-    const labels=role=>[...svg.querySelectorAll('text[data-wb-text-role="'+role+'"]')].map(e=>({x:+e.getAttribute('x'),y:+e.getAttribute('y'),b:e.getBBox().toJSON()}));
-    return {boxes:boxes.map(b=>b.toJSON()),protein:labels('protein'),weight:labels('weight'),width:svg.viewBox.baseVal.width};
+    const rect=e=>{const b=e.getBBox();return {x:b.x,y:b.y,width:b.width,height:b.height}};
+    const boxes=[...svg.querySelectorAll('clipPath rect')].map(rect);
+    const labels=role=>[...svg.querySelectorAll('text[data-wb-text-role="'+role+'"]')].map(e=>({x:+e.getAttribute('x'),y:+e.getAttribute('y'),b:rect(e)}));
+    return {boxes,protein:labels('protein'),weight:labels('weight'),width:svg.viewBox.baseVal.width};
   });
   assert.equal(sideGeometry.protein.length,2);assert.equal(sideGeometry.weight.length,2);
   assert.equal(sideGeometry.protein[0].x,sideGeometry.protein[1].x);
