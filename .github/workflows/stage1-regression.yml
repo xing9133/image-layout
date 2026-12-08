@@ -1,10 +1,11 @@
-name: Stage 1 regression
+name: Scientific figure regression
 on:
   push:
-    branches: [stage1-core-reliability]
+    branches: [stage1-core-reliability, stage2-assay-workspaces]
   pull_request:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -17,6 +18,14 @@ jobs:
         with:
           node-version: '22'
       - run: node tests/stage1.test.cjs
+      - run: node tests/stage2.test.cjs
+      - name: Independent TIFF verification
+        run: |
+          python3 -m venv /tmp/tiff-check-venv
+          /tmp/tiff-check-venv/bin/pip install Pillow==11.3.0
+          /tmp/tiff-check-venv/bin/python tests/tiff-independent.py /tmp/tiff-check
+          node tests/tiff-independent.cjs /tmp/tiff-check
+          /tmp/tiff-check-venv/bin/python tests/tiff-independent.py /tmp/tiff-check
       - run: npm install --no-save playwright@1.51.1
       - run: npx playwright install --with-deps chromium
       - name: Browser regression
@@ -26,3 +35,23 @@ jobs:
           trap 'kill "$server" || true' EXIT
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/wb.html >/dev/null && break; sleep 1; done
           node tests/stage1.browser.cjs
+          node tests/stage2.browser.cjs
+      - name: Build and verify offline portable ZIP
+        run: python3 scripts/build_portable.py --out /tmp/figure-portable
+      - name: Offline regression from extracted portable ZIP
+        run: |
+          cd /tmp/figure-portable/verified/scientific-figure-portable
+          node "$GITHUB_WORKSPACE/tests/stage2.offline.cjs"
+      - name: Record startup performance baseline
+        run: |
+          cd /tmp/figure-portable/verified/scientific-figure-portable
+          PERF_REPORT=/tmp/figure-portable/performance.json node "$GITHUB_WORKSPACE/tests/stage5.perf.cjs"
+      - name: Upload verified development candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: scientific-figure-portable-dev
+          path: |
+            /tmp/figure-portable/scientific-figure-portable.zip
+            /tmp/figure-portable/performance.json
+          if-no-files-found: error
+          retention-days: 14

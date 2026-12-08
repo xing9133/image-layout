@@ -26,7 +26,8 @@ for(const dpi of [300,600,1200]){
 assert.throws(()=>encode(new Uint8Array(4),2,2,300));
 assert.throws(()=>encode(new Uint8Array(4),1,1,0));
 assert.throws(()=>encode(new Uint8Array(4),100000,100000,300));
-const begin=wb.indexOf('function makeSvg(){'),finish=wb.indexOf('async function svgText()',begin);
+const begin=wb.indexOf('function makeSvg(){'),finish=wb.indexOf('async function svgText(',begin);
+assert(begin>=0&&finish>begin,'WB layout extraction anchors');
 const layout=vm.runInNewContext(wb.slice(begin,finish)+'\nmakeSvg()',{
   saveFields(){},panels:[{crop:{x:0,y:0,w:800,h:200},height:22,lanes:4},{crop:{x:0,y:0,w:600,h:300},height:22,lanes:4}],
   $:k=>({value:k==='figWidth'?170:8}),parseRows:()=>[],parseGroups:()=>[]
@@ -79,3 +80,26 @@ console.log('PASS PackBits scanline roundtrip and multi-strip TIFF offsets');
 const sa=wb.indexOf('function splicePositions('),sb=wb.indexOf('function lanePositions(',sa),splice=vm.runInNewContext(wb.slice(sa,sb)+'\nsplicePositions');
 assert.deepEqual(plain(splice('25, 75')),[.25,.75]);assert.deepEqual(plain(splice('')),[]);assert.equal(splice('50, 40'),null);assert.equal(splice('100'),null);
 console.log('PASS splice annotation coordinate validation');
+
+const layoutGeo=vm.runInNewContext(app.slice(app.indexOf('function sciLayoutGeometry('),app.indexOf('function sciLayoutPlan('))+'\nsciLayoutGeometry');
+const box=[{x:10,y:20,w:20,h:10},{x:90,y:40,w:10,h:20},{x:50,y:80,w:30,h:15}],opt={mode:'row',size:'w',target:20,gx:3,gy:4,cols:2,center:false};
+assert.deepEqual(plain(layoutGeo(box,opt)),[{s:1,w:20,h:10,x:10,y:20},{s:2,w:20,h:40,x:33,y:20},{s:2/3,w:20,h:10,x:56,y:20}]);
+const grid=layoutGeo(box,{...opt,mode:'grid',center:true});assert.equal(grid[0].y,35);assert.equal(grid[1].x,33);assert.equal(grid[2].y,64);assert.equal(grid[2].w/grid[2].h,2);
+assert.equal(layoutGeo(box,{...opt,mode:'right'})[0].x,80);assert.equal(layoutGeo(box,{...opt,mode:'top'})[2].y,20);assert.throws(()=>layoutGeo(box,{...opt,gx:-1}));assert.throws(()=>layoutGeo([{x:0,y:0,w:0,h:1}],opt));console.log('PASS Stage 3.5/3.6 layout geometry, exact spacing, proportional fit and alignment');
+
+const simFns=vm.runInNewContext(app.slice(app.indexOf('function sciSimilarityFeature('),app.indexOf('async function sciSimilarityScreen('))+'\n({sciSimilarityFeature,sciSimilarityCompare})');
+const simGray=Array.from({length:256},(_,i)=>30+((i*37+i*i*19)%151)),simA=simFns.sciSimilarityFeature(simGray),simB=simFns.sciSimilarityFeature(simGray.map(v=>v*.7+40)),simFlip=simFns.sciSimilarityFeature(Array.from({length:256},(_,i)=>simGray[Math.floor(i/16)*16+15-i%16])),simRot=simFns.sciSimilarityFeature(Array.from({length:256},(_,i)=>simGray[(15-i%16)*16+Math.floor(i/16)]));
+for(const v of [simB,simFlip,simRot]){const match=simFns.sciSimilarityCompare(simA,v);assert(match.corr>.999&&match.edge>.999)}assert.equal(simFns.sciSimilarityFeature(Array(256).fill(127)),null);const different=simFns.sciSimilarityFeature(Array.from({length:256},(_,i)=>((i*83+i*i*7)%255)));assert(simFns.sciSimilarityCompare(simA,different).score<.95);console.log('PASS Stage 4.2 normalized luminance, rotation/flip, contrast invariance and flat-image exclusion');
+
+
+const slotBegin=app.indexOf('function sciWorkspaceSlot('),slotEnd=app.indexOf('function sciPlaceWorkspace(',slotBegin);
+assert(slotBegin>=0&&slotEnd>slotBegin);
+const slot=vm.runInNewContext(app.slice(slotBegin,slotEnd)+'\nsciWorkspaceSlot');
+const plainSlot=x=>JSON.parse(JSON.stringify(x)),pageBox={x:0,y:0,w:180,h:120},panelBox={x:0,y:0,w:80,h:40};
+assert.deepEqual(plainSlot(slot(panelBox,pageBox,[],3)),{x:0,y:0,outside:false});
+assert.deepEqual(plainSlot(slot(panelBox,pageBox,[panelBox],3)),{x:83,y:0,outside:false});
+assert.deepEqual(plainSlot(slot(panelBox,pageBox,[panelBox,{x:83,y:0,w:80,h:40}],3)),{x:0,y:43,outside:false});
+assert.deepEqual(plainSlot(slot(panelBox,pageBox,[{x:0,y:0,w:180,h:120}],3)),{x:0,y:123,outside:true});
+assert.deepEqual(plainSlot(slot({x:0,y:0,w:200,h:40},pageBox,[],3)),{x:0,y:123,outside:true});
+assert.deepEqual(plainSlot(slot(panelBox,{x:-10,y:-20,w:180,h:120},[],3)),{x:-10,y:-20,outside:false});
+console.log('PASS Stage 5 workspace placement: free slots, rows, full-page overflow and unchanged dimensions');
