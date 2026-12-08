@@ -37,4 +37,16 @@ const flframe=page.frameLocator('#assayMatrixFrame');await flframe.locator('#loa
 const [flfig]=await Promise.all([page.waitForEvent('download'),page.locator('[data-a="sciSaveProject"]').evaluate(e=>e.click())]);const flproject=JSON.parse(await fs.readFile(await flfig.path(),'utf8'));assert.equal(flproject.sources.filter(s=>s.id.startsWith('matrix-')).length,10);assert.equal(flproject.untrackedImageCount,0);assert(flproject.svg.includes('data-sci-recipe'));for(const original of gray){const source=flproject.sources.find(s=>s.name===original.name);assert(source);assert.deepEqual(Buffer.from(source.data.split(',')[1],'base64'),original.buffer)}assert.deepEqual(errors,[]);
 console.log('PASS Stage 2.10 shared LUT, Merge pixels, atomic rejection, matrix roundtrip and main Figure provenance');
 
+
+await page.goto(url+'/matrix.html');await page.locator('#template').selectOption('ihc');await page.locator('#rows').fill('Control');await page.locator('#build').click();await page.locator('#files').setInputFiles(files.slice(0,1));await page.waitForFunction(()=>document.querySelectorAll('#assets>div').length===1&&!document.querySelector('#fill').disabled);await page.locator('#fill').click();
+await page.locator('#editCell').selectOption(JSON.stringify(['Control','Overview']));for(const [k,v] of Object.entries({roiX:'10',roiY:'5',roiW:'20',roiH:'15'}))await page.locator('#'+k).fill(v);await page.locator('#insetTarget').selectOption(JSON.stringify(['Control','Detail (crop)']));await page.locator('#makeInset').click();
+assert.equal(await page.locator('#preview [data-matrix-inset-of]').count(),1);assert.equal(await page.locator('#preview [data-matrix-inset-target]').count(),1);assert.equal(await page.locator('#preview [data-matrix-roi="10,5,20,15"]').count(),1);
+const [psave]=await Promise.all([page.waitForEvent('download'),page.locator('#save').click()]);const pbuf=await fs.readFile(await psave.path()),pdoc=JSON.parse(pbuf);assert.equal(pdoc.sources.length,1);assert.equal(pdoc.cellOpts[JSON.stringify(['Control','Detail (crop)'])].insetOf,JSON.stringify(['Control','Overview']));
+await page.locator('#transpose').click();assert.equal(await page.locator('#preview [data-matrix-inset-target]').count(),1);await page.locator('#transpose').click();
+const [pout]=await Promise.all([page.waitForEvent('download'),page.locator('#export').click()]);assert((await fs.readFile(await pout.path(),'utf8')).includes('data-matrix-inset-of'));
+await page.reload();await page.locator('#load').setInputFiles({name:'pathology.json',mimeType:'application/json',buffer:pbuf});await page.waitForFunction(()=>document.querySelectorAll('#preview [data-matrix-inset-target]').length===1&&!document.querySelector('#open').disabled);
+await page.locator('#fit').selectOption('crop');await page.locator('#export').click();assert((await page.locator('#status').textContent()).includes('局部放大'));
+await page.locator('#fit').selectOption('contain');await page.locator('#matrix select').nth(0).selectOption('');await page.locator('#export').click();assert((await page.locator('#status').textContent()).includes('失联'));assert.deepEqual(errors,[]);
+console.log('PASS Stage 2.11 linked pathology inset, overview marker, transpose, project roundtrip and stale-link rejection');
+
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
