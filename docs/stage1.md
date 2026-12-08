@@ -29,3 +29,9 @@ At development time, syntax checks on both committed HTML files, independent RGB
 3. The box is translated but not resized in fixed mode. The crop is clamped to source boundaries. A template larger than an existing image is rejected atomically; a newly imported image smaller than the template is not imported. All fixed panels share the same physical display-height setting and aspect ratio.
 4. The WB project persists the locked template, individual crop coordinates and original images. Unlock to permit individual free crops.
 5. Identical pixel rectangles do not prove identical physical sample magnification or equivalent lane geometry. Use comparable acquisition settings and manually verify lanes, background and crop positions. The tool never fills or removes bands.
+
+## Stage 1 closeout additions
+- Duplicate a source into another independent crop, reorder panels, lock X or Y in fixed mode, and explicitly sync positions across same-size sources. All crops remain inspectable; no band content is altered.
+- Mark declared existing splice boundaries with an editable overlay and mandatory provenance note. This is annotation, not a splice operation; the user must disclose actual discontinuities in the legend and comply with the journal's rules.
+- TIFF rendering uses bounded scanline strips, with optional lossless PackBits compression. The 60 MP cap remains; compression may expand noisy color images. Final TIFF remains 8-bit RGB.
+- Prior baseline 31f79d5 passed both cloud runs (47993660443 and 47993654637). New closeout code requires its own regression. Stage 2 is developed separately, without merging unverified code into main.
