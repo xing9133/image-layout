@@ -14,8 +14,9 @@ GUIDE = """科研组图便携版 / Scientific figure portable edition
 1. Extract the entire ZIP into a local folder. 解压整个压缩包，不要只复制单个 HTML。
 2. Double-click app.html in Chrome or Edge. 双击 app.html 进入自由组图。
 3. WB and assay matrix are available via the toolbar; click 添加到自由组图 to assemble a mixed figure.
-4. Save Figure JSON to retain the linked original files. Save WB/matrix project JSON separately for editing individual workspace settings.
-5. Export SVG, PNG, TIFF or PDF with the editor and review the preflight report. Review staged groups outside the page before exporting.
+4. WB grouping templates: paste group names/lane counts from Excel; set upper lines and short labels separately; save a label-only JSON for reuse. WB可粘贴Excel组名与泳道数，设置上层横线和下层短标签，保存独立标注模板供下次使用。
+5. Save Figure JSON to retain the linked original files. Save WB/matrix project JSON separately for editing individual workspace settings.
+6. Export SVG, PNG, TIFF or PDF with the editor and review the preflight report. Review staged groups outside the page before exporting.
 Core workflows run locally; optional AI/network features require separate opt-in configuration.
 Do not publish or reuse third-party artwork without appropriate permission. See LICENSE and upstream README.
 This is a development candidate, not a certified publication-compliance product.
