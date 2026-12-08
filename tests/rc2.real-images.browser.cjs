@@ -48,8 +48,16 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
   const pt=await page.evaluate(()=>{const e=root.querySelector('image[data-sci-source^="wb-"]'),c=clipOf(e).firstElementChild.getBBox(),p=new DOMPoint(c.x+c.width/2,c.y+c.height/2).matrixTransform(e.getScreenCTM());return{x:p.x,y:p.y}});
   await page.mouse.click(pt.x,pt.y);assert.equal(await page.evaluate(()=>sel.length),1);
   assert(Math.abs(await page.evaluate(()=>sb.w/sb.h)-540/80)<.03);
+  const frameState=()=>page.evaluate(()=>{const e=root.querySelector('image[data-sci-source^="wb-"]'),f=[...root.querySelectorAll('[data-figkit="frame"]')].find(f=>fgT(f)[0]===e),b=bbox(e),q=f&&bbox(f);return {image:{...b},frame:q&&{...q}}});
+  const verifyFrame=s=>{assert(s.frame,'WB membrane frame must link to its image');for(const k of ['x','y','w','h'])assert(Math.abs(s.image[k]-s.frame[k])<.015,JSON.stringify(s))};
+  const beforeMove=await frameState();verifyFrame(beforeMove);
+  await page.keyboard.press('ArrowRight');const afterMove=await frameState();verifyFrame(afterMove);assert(afterMove.image.x>beforeMove.image.x);
+  await page.keyboard.press('Control+z');const undone=await frameState();verifyFrame(undone);assert(Math.abs(undone.image.x-beforeMove.image.x)<.015);
+  await page.keyboard.press('Control+Shift+z');const redone=await frameState();verifyFrame(redone);assert(Math.abs(redone.image.x-afterMove.image.x)<.015);
+  // Repeated Esc is safe even if undo changed editing context.
   await page.keyboard.press('Escape');assert.equal(await page.evaluate(()=>sel.length),0);
   pass('WB main canvas clip bounds and actual click/Escape');
+  pass('WB frame follows keyboard move, undo and redo');
   await page.locator('[data-a="assayMatrix"]').first().evaluate(e=>e.click());
   const matrix=page.frameLocator('#assayMatrixFrame');
   await matrix.locator('#rows').fill('Public sample');await matrix.locator('#cols').fill('RGB image');await matrix.locator('#build').click();
@@ -66,10 +74,17 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
   const mg=await page.evaluate(()=>{const e=root.querySelector('image[data-sci-source^="matrix-"]'),b=bbox(e);return{w:b.w,h:b.h,selection:sel.length,wb:root.querySelectorAll('image[data-sci-source^="wb-"]').length}});
   assert(Math.abs(mg.w/mg.h-1)<.01,JSON.stringify(mg));assert.equal(mg.selection,0);assert.equal(mg.wb,2);
   pass('Public fluorescence ROI, original-byte project and non-destructive append');
-  const fig=JSON.parse(await (async()=>{const [d]=await Promise.all([page.waitForEvent('download'),page.locator('[data-a="sciSaveProject"]').first().evaluate(e=>e.click())]);return fs.readFile(await d.path())})());
+  const figBytes=await (async()=>{const [d]=await Promise.all([page.waitForEvent('download'),page.locator('[data-a="sciSaveProject"]').first().evaluate(e=>e.click())]);return fs.readFile(await d.path())})();
+  const fig=JSON.parse(figBytes);
   assert.equal(fig.untrackedImageCount,0);assert(fig.sources.some(s=>s.sha256===sha(wbBytes)));assert(fig.sources.some(s=>s.sha256===sha(ifBytes)));
   await page.screenshot({path:path.join(out,'main-figure.png')});
   pass('Mixed Figure original-source provenance');
+  await page.reload();
+  const [chooser]=await Promise.all([page.waitForEvent('filechooser'),page.locator('[data-a="sciOpenProject"]').first().evaluate(e=>e.click())]);
+  await chooser.setFiles({name:'real-image-regression.figure.json',mimeType:'application/json',buffer:figBytes});
+  await page.waitForFunction(()=>root.querySelectorAll('image[data-sci-source^="wb-"]').length===2&&root.querySelector('image[data-sci-source^="matrix-"]'));
+  const restored=await frameState();verifyFrame(restored);assert.equal(await page.evaluate(()=>[...root.querySelectorAll('image[data-sci-source]')].every(e=>sciOriginals.has(e.getAttribute('data-sci-source')))),true);
+  pass('Mixed Figure reopen with linked WB frame and original sources');
   assert.deepEqual(errors,[]);pass('No uncaught browser errors');
  }catch(e){report.failure=String(e.stack||e);await page.screenshot({path:path.join(out,'failure.png')}).catch(()=>{});throw e}
  finally{report.browserErrors=errors;await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));await fs.writeFile(path.join(out,'ATTRIBUTION.txt'),'WB source: Magnus Manske, Western Blot.png, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Western_Blot.png\\nhttps://creativecommons.org/licenses/by-sa/3.0/\\nCropped and annotated solely for software testing. WB-derived images under CC BY-SA 3.0.\\nFluorescence: ImageJ sample hela-cells-zoom.jpg (pre-existing inset); no scientific group comparisons or channel claims.\\n');await browser.close()}
