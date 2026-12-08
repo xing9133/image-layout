@@ -13552,6 +13552,48 @@ wnStart()
     let outside=0;for(const e of root.querySelectorAll('image,text,path,rect,circle,ellipse,line,polyline,polygon,foreignObject')){if(e.closest('defs'))continue;let b;try{b=bbox(e)}catch(_){ }if(b&&(b.x<vb.x-.01||b.y<vb.y-.01||b.x+b.w>vb.x+vb.w+.01||b.y+b.h>vb.y+vb.h+.01))outside++}add(outside?'warn':'ok',sciTxt('Objects outside the page','页面外对象'),outside?`${outside} ${sciTxt('object(s) extend beyond the page bounds. Check whether this is intentional.','个对象超出页面边界，请核对')}`:sciTxt('No visible artwork extends beyond the page.','未发现可见对象超出页面'));
     const labs=[...root.querySelectorAll(`[${FGK}=label],[data-layout-label="cell-panel"],[data-layout-label="panel"]`)].map(e=>e.textContent.trim()),dupes=[...new Set(labs.filter((x,i)=>x&&labs.indexOf(x)!==i))];add(dupes.length?'warn':'ok',sciTxt('Panel labels','面板编号'),dupes.length?`${sciTxt('Repeated labels','重复编号')}: ${dupes.join(', ')}`:`${labs.length} ${sciTxt('linked label(s)','个联动编号')}${labs.length?' ? '+sciTxt('no repeats','无重复'):''}`);
     if(epoch!==sciPreflightEpoch||root!==doc)return;sciReportResult={format:'image-layout-preflight',version:1,figure:name,checkedAt:new Date().toISOString(),thresholds:{dpi,pt:ptMin},preferredFont:font||null,similarityScreening:$('sciCheckSimilarity').checked,checks:R,limitations:'Advisory only; exact hashes, identical data URLs and optional whole-image similarity heuristics, not forensic analysis or journal compliance certification.'};$('sciReportSave').disabled=false;out.replaceChildren();let warns=0;for(const r of R){if(r.k!=='ok')warns++;const li=document.createElement('li');li.className=r.k;const b=document.createElement('b'),d=document.createElement('span');b.textContent=r.t;d.textContent=r.d;li.append(b,d);out.append(li)}$('sciSummary').textContent=warns?sciTxt(`${warns} item(s) need review`,`${warns} 项需要复核`):sciTxt('No common issues found','未发现常见问题')}
+
+  // Stage 4.5: archive editable figure, fresh advisory QC and exact source bytes.
+  const sciArchiveButton=document.createElement('button');
+  sciArchiveButton.id='sciArchiveSave';sciArchiveButton.type='button';
+  sciArchiveButton.textContent=sciTxt('Submission archive (ZIP)','投稿归档 (ZIP)');
+  sciArchiveButton.title=sciTxt('Editable SVG, fresh QC report, source files and manifest; not a compliance certificate','可编辑 SVG、即时预检、关联原件和清单；不代表期刊合规认证');
+  $('sciReportSave').after(sciArchiveButton);
+  async function sciSaveArchive(){
+    if(!root||sciProjectBusy)return;
+    sciProjectBusy=true;sciArchiveButton.disabled=true;
+    try{
+      const doc=root,filename=name,svg=svgText(),svgBlob=new Blob([svg],{type:'image/svg+xml'});
+      const tracked=[...doc.querySelectorAll('[data-sci-source]')],ids=[...new Set(tracked.flatMap(sciSourceIds))];
+      const refs=ids.map(id=>({id,file:sciOriginals.get(id)}));
+      const missingIds=refs.filter(x=>!x.file).map(x=>x.id);
+      const missingImages=[...doc.querySelectorAll('image')].filter(e=>!e.closest('[data-sci-source]')||sciSourceIds(e.closest('[data-sci-source]')).some(id=>!sciOriginals.has(id))).length;
+      if(refs.length>500||refs.reduce((n,x)=>n+(x.file?.size||0),svgBlob.size)>512*1024*1024)throw Error('Archive exceeds the 500-source / 512 MiB safety limit');
+      if((missingIds.length||missingImages)&&!confirm(sciTxt('Some original files are missing. Export an explicitly incomplete archive?','部分原件缺失，是否导出明确标记为不完整的归档？')))return;
+      const unchanged=()=>root===doc&&name===filename&&svgText()===svg&&refs.every(x=>sciOriginals.get(x.id)===x.file);
+      await sciPreflight();
+      if(!sciReportResult||!unchanged())throw Error('Figure or QC settings changed; run archive again');
+      const report=sciReportResult,epoch=sciPreflightEpoch;
+      const json=x=>new Blob([JSON.stringify(x,null,2)],{type:'application/json'});
+      const files=[{name:'figure.svg',blob:svgBlob},{name:'preflight.json',blob:json(report)}],sources=[];
+      for(const {id,file} of refs){
+        if(!file){sources.push({id,missing:true});continue}
+        const safe=(file.name||'source').replace(/[\\/<>:"|?*\x00-\x1f\x7f]/g,'_').slice(-120).replace(/[. ]+$/,'')||'source';
+        const path='originals/'+String(sources.length+1).padStart(3,'0')+'-'+safe;
+        sources.push({id,path,originalName:file.name,mime:file.type,modified:file.lastModified,bytes:file.size,sha256:await sciHash(file)});
+        files.push({name:path,blob:file});
+      }
+      const manifest={format:'image-layout-submission-archive',version:1,createdAt:new Date().toISOString(),figureName:filename,figure:{path:'figure.svg',sha256:await sciHash(svgBlob)},preflight:'preflight.json',sourceRecordsComplete:!missingIds.length&&!missingImages,missingSourceIds:missingIds,untrackedImageCount:missingImages,sources,limitations:'Only tracked sources are included. Derived assets may be present. Source IDs link to SVG metadata; missing records must be archived separately. QC is advisory. Journal-specific TIFF/PDF exports must be made separately.'};
+      files.push({name:'manifest.json',blob:json(manifest)});
+      files.push({name:'README.txt',blob:new Blob(['Editable figure: figure.svg\nOriginal source bytes: originals/\nSource mapping and hashes: manifest.json\nAdvisory checks: preflight.json\nKeep the Figure JSON project separately if re-importing original assets is required.\nThis archive is not an authenticity or publication compliance certificate.\n'],{type:'text/plain'})});
+      const zip=await pdfZipBlobs(files,{signal:null,onProgress:({page,total})=>{$('sciSummary').textContent='Archiving '+page+'/'+total}});
+      if(!unchanged()||epoch!==sciPreflightEpoch||report!==sciReportResult)throw Error('Figure or QC settings changed; run archive again');
+      dl(zip,outName('.submission.zip'));
+      $('sciSummary').textContent=sciTxt('Archive saved; review manifest and QC','归档已保存，请核对清单及预检');
+    }catch(e){$('sciSummary').textContent='Archive failed: '+e.message;msg('Archive failed: '+e.message)}
+    finally{sciProjectBusy=false;sciArchiveButton.disabled=false}
+  }
+  sciArchiveButton.addEventListener('click',sciSaveArchive);
   $('sciReportSave').onclick=()=>{if(sciReportResult)dl(new Blob([JSON.stringify(sciReportResult,null,2)],{type:'application/json'}),outName('.preflight.json'))};for(const id of ['sciCheckDpi','sciCheckPt','sciCheckSimilarity','sciCheckFont'])$(id).addEventListener('input',()=>{++sciPreflightEpoch;sciReportResult=null;$('sciReportSave').disabled=true;$('sciSummary').textContent='Threshold changed; run check again'});
   A.sciTools=sciOpen;A.sciClose=()=>sci.close();A.sciCheck=sciPreflight;A.sciPresetApply=sciPresetApply;A.sciApplyPreset=sciPageSet;A.sciPresetSave=sciPresetSave;A.sciPanelsRefresh=sciPanelsSync;A.sciApplyLabels=sciApplyLabels;
   sci.querySelectorAll('[data-sci-tab]').forEach(b=>b.addEventListener('click',()=>sciTab(b.dataset.sciTab)));$('sciClose').addEventListener('click',()=>sci.close());$('sciRun').addEventListener('click',sciPreflight);$('sciPreset').addEventListener('change',sciPresetApply);$('sciApplyPreset').addEventListener('click',sciPageSet);$('sciSavePreset').addEventListener('click',sciPresetSave);$('sciRefreshPanels').addEventListener('click',sciPanelsSync);$('sciOrder').addEventListener('change',sciPanelsSync);$('sciApplyLabels').addEventListener('click',sciApplyLabels);sciPresetLoad();
