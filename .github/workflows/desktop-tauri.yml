@@ -22,6 +22,16 @@ jobs:
           node-version: '22'
       - name: Prepare exact core assets and icon
         run: python scripts/prepare_desktop.py
+      - name: Cache Cargo registry and build outputs
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: desktop-x64-rust-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.toml', 'src-tauri/Cargo.lock', 'src-tauri/tauri.conf.json') }}
+          restore-keys: |
+            desktop-x64-rust-${{ runner.os }}-
       - name: Build Windows x64 portable executable
         shell: pwsh
         run: |
@@ -41,9 +51,13 @@ jobs:
         run: |
           # WebView2 150+ ignores environment-based CDP switches on elevated hosts.
           # Run the existing release binary and test as the same user at Medium integrity.
-          $gsudo = Join-Path $env:ChocolateyInstall 'bin/gsudo.exe'
-          if (!(Test-Path $gsudo)) { $gsudo = (Get-Command gsudo.exe -ErrorAction Stop).Source }
-          & $gsudo --integrity Medium node tests/desktop-webview.cjs src-tauri/target/release/scientific-figure.exe
+          # Chocolatey installs gsudo in C:\tools\gsudo\Current; PATH refresh is not guaranteed.
+          $candidates = @('C:\tools\gsudo\Current\gsudo.exe', (Join-Path $env:ChocolateyInstall 'bin/gsudo.exe'))
+          $gsudo = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (!$gsudo) { $gsudo = (Get-Command gsudo.exe -ErrorAction Stop).Source }
+          & $gsudo --version
+          $node = (Get-Command node.exe -ErrorAction Stop).Source
+          & $gsudo --integrity Medium $node tests/desktop-webview.cjs src-tauri/target/release/scientific-figure.exe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Upload diagnostic reports even if desktop test fails
         if: always()
