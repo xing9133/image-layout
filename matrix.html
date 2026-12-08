@@ -26,7 +26,7 @@ button.primary:not(:disabled):hover{background:#1d4f97}
 </head><body><header><b>实验专项组图工作台</b><span class="hint">原图 → 分组矩阵 → 实时预览 → 可编辑 Figure</span><a href="app.html" id="back">返回编辑器</a></header>
 <main><aside>
 <section><h2>1. 选择实验模板</h2><label for="template">实验类型</label><select id="template"><option value="if">免疫荧光 IF</option><option value="ihc">HE / IHC / Masson</option><option value="flow">流式图（SVG / PDF / 位图）</option><option value="prism">GraphPad Prism 统计图</option><option value="transwell">Transwell 迁移 / 侵袭</option><option value="scratch">划痕实验</option><option value="custom">自定义矩阵</option></select>
-<label for="rows">行标签（每行一组）</label><textarea id="rows" rows="3">Control
+<div class="actions"><button id="sharedGet">读取共享组名</button><button id="sharedSave">共享当前行组名</button></div><p class="hint">仅同步组名，不匹配或更改样本；已分配图像的矩阵不允许直接更换组名。</p><label for="rows">行标签（每行一组）</label><textarea id="rows" rows="3">Control
 Model
 Treatment</textarea><label for="cols">列标签（每行一个）</label><textarea id="cols" rows="4">DAPI
 IBA1
@@ -118,8 +118,30 @@ function updateQuality(d){const warnings=[...d.quality],svg=$('preview').querySe
 function panelSequence(n,start){let v=/^[A-Z]$/.test(start)?start.charCodeAt(0)-65+n:n,r='';for(v++;v>0;v=Math.floor((v-1)/26))r=String.fromCharCode(65+(v-1)%26)+r;return r}
 function updateSections(){const t=$('template').value,plot=['flow','prism'].includes(t);$('fluorescence').hidden=t!=='if';$('pathology').hidden=t!=='ihc';$('plotStyle').hidden=!plot&&t!=='custom';$('roiSection').hidden=plot;$('microScale').hidden=plot;}
 function render(){updateSections();try{const d=assemble();$('preview').innerHTML=d.svg;updateQuality(d);$('count').textContent=d.used.length+' / '+rows.length*cols.length+' 已分配';stat(d.issues.length?d.issues.join('\n'):'矩阵完整；请核对真实样本、裁剪与标定。')}catch(e){$('preview').replaceChildren();$('quality').textContent='无法检查：'+e.message;stat(e.message)}}
+
+let sharedRequest=0,sharedAction='';
+function sharedBridge(action){
+ if(busy)return;
+ if(window.parent===window)return stat('跨工作台共享需从自由组图打开');
+ const names=labels($('rows').value);
+ if(action==='save'&&(!validLabels(names,cols)||names.some(n=>n.length>160||/[|\t]/.test(n))))return stat('组名无效，请先核对行列');
+ if(action==='save'&&!confirm('共享当前输入的行组名？每组默认1个泳道，将覆盖当前会话共享模板。'))return;
+ sharedAction=action;window.parent.postMessage({type:'svguest-groups-'+action,requestId:++sharedRequest,groups:action==='save'?names.map(name=>({name,count:1})):undefined},'*');
+}
+$('sharedGet').onclick=()=>sharedBridge('get');$('sharedSave').onclick=()=>sharedBridge('save');
+window.addEventListener('message',e=>{
+ if(e.source!==window.parent||e.data?.type!=='svguest-groups-result'||e.data.requestId!==sharedRequest||busy)return;
+ if(!e.data.ok)return stat(e.data.error||'共享模板操作失败');
+ if(sharedAction==='save')return stat('已共享行组名');
+ const names=e.data.groups.map(g=>g.name),columns=labels($('cols').value);
+ if(!names.length)return stat('尚未共享组名');
+ if(!validLabels(names,columns))return stat('共享模板超出矩阵行列限制，未修改');
+ if(Object.values(cells).some(Boolean)&&(JSON.stringify(names)!==JSON.stringify(rows)||JSON.stringify(columns)!==JSON.stringify(cols)))return stat('当前已有样本分配；为避免误标，请保存工程后清空矩阵分配再读取模板');
+ $('rows').value=names.join('\n');build();stat('已读取共享组名；请核对样本身份，泳道数不会用于矩阵');
+});
+
 function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),60000)}
-function lock(v){busy=v;for(const id of ['clearAssets','files','fill','match','clear','build','transpose','export','save','open','template','rows','cols','width','gap','ratio','fit','font','letter','scaleOn','pixel','bar','editCell','roiX','roiY','roiW','roiH','cellPixel','cellBar','applyRoi','resetRoi','sameField','copyRoiRow','copyRoiCol','redCol','greenCol','blueCol','mergeCol','redRange','greenRange','blueRange','registered','mergeBatch','insetTarget','makeInset','highTarget','highConfirmed','linkHigh','insetLines','plotFont','plotPt','panelAuto','hideRowLabels','hideColLabels','targetDpi','fixedRoi','fixedW','fixedH','centerFixed','batchCropConfirmed','batchFixedRow','batchFixedCol'])$(id).disabled=v;for(const e of $('matrix').querySelectorAll('select'))e.disabled=v}
+function lock(v){busy=v;for(const id of ['sharedGet','sharedSave','clearAssets','files','fill','match','clear','build','transpose','export','save','open','template','rows','cols','width','gap','ratio','fit','font','letter','scaleOn','pixel','bar','editCell','roiX','roiY','roiW','roiH','cellPixel','cellBar','applyRoi','resetRoi','sameField','copyRoiRow','copyRoiCol','redCol','greenCol','blueCol','mergeCol','redRange','greenRange','blueRange','registered','mergeBatch','insetTarget','makeInset','highTarget','highConfirmed','linkHigh','insetLines','plotFont','plotPt','panelAuto','hideRowLabels','hideColLabels','targetDpi','fixedRoi','fixedW','fixedH','centerFixed','batchCropConfirmed','batchFixedRow','batchFixedCol'])$(id).disabled=v;for(const e of $('matrix').querySelectorAll('select'))e.disabled=v}
 $('template').onchange=()=>{if(['flow','prism'].includes($('template').value))$('scaleOn').checked=false;const [r,c]=presets[$('template').value];$('rows').value=r.join('\n');$('cols').value=c.join('\n');render()};
 $('build').onclick=build;$('transpose').onclick=()=>{const next={},opts={};for(const r of rows)for(const c of cols){const k=key(r,c),nk=key(c,r),v=cells[k];if(v)next[nk]=v;if(cellOpts[k]){opts[nk]={...cellOpts[k]};if(opts[nk].insetOf){const [ir,ic]=JSON.parse(opts[nk].insetOf);opts[nk].insetOf=key(ic,ir)}}}[rows,cols]=[cols,rows];cells=next;cellOpts=opts;$('rows').value=rows.join('\n');$('cols').value=cols.join('\n');draw();render()};$('files').onchange=async e=>{if(busy)return;const files=[...e.target.files];e.target.value='';lock(true);let failures=[];try{for(const f of files){try{if(assets.length>=192)throw Error('最多192张原图');assets.push(await assetFrom(f))}catch(err){failures.push(err.message)}}draw();render();if(failures.length)stat($('status').textContent+'\n'+failures.join('\n'))}finally{lock(false)}};
 $('fill').onclick=()=>{const used=new Set(Object.values(cells)),available=assets.filter(a=>!used.has(a.id));for(const r of rows)for(const c of cols){const k=key(r,c);if(!cells[k]&&available.length)cells[k]=available.shift().id}draw();render()};
