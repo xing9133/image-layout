@@ -8657,10 +8657,21 @@ function stPick(f){
     setSel([f]);
   },280);
 }
-// stWith(a): a plus the texts inside its shapes, so Delete, Copy and the z-order take them along
+// WB membrane frames are linked decorations, not independent scientific panels.
+// Carry them along when copying, deleting, grouping or changing stacking order.
+function wbFrameWith(a){
+  const o=[...a],covered=t=>o.some(e=>e===t||e.contains(t));
+  for(const f of fgAll()){
+    if(fgK(f)!=='frame'||covered(f))continue;
+    const t=fgT(f)[0];
+    if(t?.localName==='image'&&t.getAttribute('data-sci-source')?.startsWith('wb-')&&covered(t))o.push(f);
+  }
+  return o;
+}
+// stWith(a): include shape texts and linked WB borders for clipboard and deletion.
 function stWith(a){
-  if(!fgAll().some(f=>fgK(f)==='stext'))return a;
-  const o=[...a];
+  const o=wbFrameWith(a);
+  if(!fgAll().some(f=>fgK(f)==='stext'))return o;
   for(const e of a){
     const f=e.localName&&stOf(e);
     if(f&&!o.some(x=>x.contains(f)))o.push(f);
@@ -8923,7 +8934,7 @@ function zorder(w){const s=order(stWith(sel)),q=new Set(s),sib=(e,n)=>{do e=n?e.
   if(w==='bot')s.reverse().forEach(e=>{let f=e.parentNode.firstElementChild;while(f&&!isG(f))f=f.nextElementSibling;f!==e&&e.parentNode.insertBefore(e,f)});
   if(w==='up')s.reverse().forEach(e=>{const n=sib(e,1);n&&!q.has(n)&&n.after(e)});
   if(w==='dn')s.forEach(e=>{const n=sib(e,0);n&&!q.has(n)&&n.before(e)});commit()}
-function group(){if(!sel.length)return;const s=order(sel),l=s[s.length-1],p=l.parentNode,Pi=ctm(p).inverse(),g=mk('g',{id:uid('g')});p.insertBefore(g,l.nextSibling);
+function group(){if(!sel.length)return;const s=order(wbFrameWith(sel)),l=s[s.length-1],p=l.parentNode,Pi=ctm(p).inverse(),g=mk('g',{id:uid('g')});p.insertBefore(g,l.nextSibling);
   for(const e of s){e.parentNode!==p&&setT(e,Pi.multiply(ctm(e.parentNode)).multiply(lm(e)));g.appendChild(e)}ctx=p;setSel([g],1);commit()}
 // decls(e): e's presentation attributes and style declarations as [name,value]
 function decls(e){const o=[];for(const a of e.attributes)PRES.test(a.name)&&o.push([a.name,a.value]);
@@ -10739,7 +10750,7 @@ let skip=[];
 const same=(a,b)=>a.length===b.length&&a.every((e,i)=>e===b[i]),selOn=()=>sel.length&&!skip.length&&!(sel.length===1&&sel[0]===aiG),nObj=n=>n+' object'+(n>1?'s':'');
 function selChip(){const c=$('mSelC');same(sel,skip)||(skip=[]);if(!selOn())return c.replaceChildren(),chipsUI();const e=chip('f','Selection: '+nObj(sel.length));
   e.title='The selected objects are sent with your message';e.append(xb(()=>{skip=sel.slice();selChip()},'Send without the selection'));c.replaceChildren(e);chipsUI()}
-const selPart=()=>selOn()?frag(order(sel)):null,copyOut=()=>{copy();if(!sel.length)return;const n=sel.reduce((n,e)=>n+e.getElementsByTagName('*').length,0),f=n<2e4&&frag(order(sel));
+const selPart=()=>selOn()?frag(order(sel)):null,copyOut=()=>{copy();if(!sel.length)return;const items=order(stWith(sel)),n=items.reduce((n,e)=>n+e.getElementsByTagName('*').length,0),f=n<2e4&&frag(items);
   lastOut=f?f.x:`svguest: ${nObj(sel.length)} copied`;navigator.clipboard?.writeText(lastOut).catch(()=>{})};
 // frag(els): els as a standalone SVG with what they reference
 function frag(els){const b=memoize(()=>els.reduce((a,e)=>un(a,bbox(e)),null));if(!b)return null;
