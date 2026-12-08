@@ -1,7 +1,7 @@
 // Record reproducible offline startup measurements; no fabricated speed/memory thresholds.
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path'),{pathToFileURL}=require('node:url'),{performance}=require('node:perf_hooks'),fs=require('node:fs');
 (async()=>{
- const browser=await chromium.launch({headless:true});const samples=[];
+ const browser=await chromium.launch({headless:true,...(process.env.BROWSER_CHANNEL?{channel:process.env.BROWSER_CHANNEL}:{})});const samples=[];
  try{
   for(let i=0;i<5;i++){
    const context=await browser.newContext({offline:true,viewport:{width:1280,height:800}});
@@ -26,7 +26,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    }finally{await context.close()}
   }
   const med=k=>samples.map(s=>s[k]).sort((a,b)=>a-b)[2];
-  const result={environment:{platform:process.platform,arch:process.arch,chromium:browser.version(),freshContexts:true},notes:'Fresh browser contexts, not fresh OS process or disk cache. JS heap is an optional browser estimate, not process memory. No Windows performance claim.',samples,median:{toolbarReadyMs:med('toolbarReadyMs'),wbFirstOpenMs:med('wbFirstOpenMs'),matrixFirstOpenMs:med('matrixFirstOpenMs')}};
+  const result={environment:{platform:process.platform,arch:process.arch,chromium:browser.version(),freshContexts:true,channel:process.env.BROWSER_CHANNEL||'bundled-chromium'},notes:'Fresh browser contexts, not fresh OS process or disk cache. JS heap is an optional browser estimate, not process memory. Hosted-runner measurements, not a physical PC cold-start benchmark.',samples,median:{toolbarReadyMs:med('toolbarReadyMs'),wbFirstOpenMs:med('wbFirstOpenMs'),matrixFirstOpenMs:med('matrixFirstOpenMs')}};
   console.log('PERFORMANCE_BASELINE '+JSON.stringify(result));if(process.env.PERF_REPORT)fs.writeFileSync(process.env.PERF_REPORT,JSON.stringify(result,null,2));
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
