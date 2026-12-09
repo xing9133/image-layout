@@ -93,6 +93,27 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
   const png=await save(page,()=>page.locator('[data-a="p300"]').first().evaluate(e=>e.click()),'Complex_Figure_300dpi.png');assert.equal(png.readUInt32BE(16),Math.round(layout.width/25.4*300));assert.equal(png.readUInt32BE(20),Math.round(layout.height/25.4*300));
   const tiff=await save(page,()=>page.locator('[data-a="t600"]').first().evaluate(e=>e.click()),'Complex_Figure_600dpi.tiff');assert.equal(tiff.readUInt16LE(0),0x4949);const off=tiff.readUInt32LE(4),tags=new Map();for(let i=0;i<tiff.readUInt16LE(off);i++){const p=off+2+i*12;tags.set(tiff.readUInt16LE(p),tiff.readUInt32LE(p+8))}assert.equal(tags.get(256),Math.round(layout.width/25.4*600));assert.equal(tags.get(257),Math.round(layout.height/25.4*600));assert.equal(tiff.readUInt32LE(tags.get(282))/tiff.readUInt32LE(tags.get(282)+4),600);
   report.exports={png:{width:png.readUInt32BE(16),height:png.readUInt32BE(20),bytes:png.length},tiff:{width:tags.get(256),height:tags.get(257),bytes:tiff.length},svg:Buffer.byteLength(svg),project:project.length};
+  // Independent TIFF parser/PackBits decoder: compare every decoded RGB byte.
+  function inspectTiff(buf){assert.equal(buf.readUInt16LE(0),0x4949);assert.equal(buf.readUInt16LE(2),42);const off=buf.readUInt32LE(4),m=new Map();for(let i=0;i<buf.readUInt16LE(off);i++){const p=off+2+i*12;m.set(buf.readUInt16LE(p),{count:buf.readUInt32LE(p+4),value:buf.readUInt32LE(p+8)})}const v=k=>m.get(k).value,arr=k=>{const q=m.get(k);return q.count===1?[q.value]:Array.from({length:q.count},(_,i)=>buf.readUInt32LE(q.value+4*i))};const offsets=arr(273),counts=arr(279);assert.equal(offsets.length,counts.length);assert(offsets.every((p,i)=>p+counts[i]<=buf.length));for(const k of [282,283])assert.equal(buf.readUInt32LE(v(k))/buf.readUInt32LE(v(k)+4),600);assert.equal(v(277),3);assert.equal(v(296),2);return {w:v(256),h:v(257),rows:v(278),compression:v(259),offsets,counts}}
+  const packed=await save(page,()=>page.locator('[data-a="tz600"]').first().evaluate(e=>e.click()),'Complex_Figure_600dpi_PackBits.tiff');
+  const raw=inspectTiff(tiff),pack=inspectTiff(packed);
+  assert.equal(raw.compression,1);assert.equal(pack.compression,32773);
+  assert.equal(pack.w,raw.w);assert.equal(pack.h,raw.h);assert.equal(pack.rows,raw.rows);assert.equal(pack.offsets.length,raw.offsets.length);
+  let verified=0;
+  for(let i=0;i<pack.offsets.length;i++){
+    const src=packed.subarray(pack.offsets[i],pack.offsets[i]+pack.counts[i]),ref=tiff.subarray(raw.offsets[i],raw.offsets[i]+raw.counts[i]),dst=Buffer.alloc(ref.length);
+    let j=0,k=0;while(j<src.length){const c=src.readInt8(j++);if(c>=0){const n=c+1;assert(j+n<=src.length&&k+n<=dst.length);src.copy(dst,k,j,j+n);j+=n;k+=n}else if(c!==-128){const n=1-c;assert(j<src.length&&k+n<=dst.length);dst.fill(src[j++],k,k+n);k+=n}}
+    assert.equal(k,ref.length);assert.equal(Buffer.compare(dst,ref),0,'Lossless TIFF mismatch in strip '+i);verified+=k;
+  }
+  assert.equal(verified,raw.w*raw.h*3);
+  report.exports.packbits={width:pack.w,height:pack.h,bytes:packed.length,identicalRgbBytes:verified,compression:32773};
+  pass('RC2.6 real complex Figure PackBits lossless: '+verified+' RGB bytes match');
+  let phys=null;for(let i=8;i+12<=png.length;){const n=png.readUInt32BE(i),tag=png.toString('ascii',i+4,i+8);if(tag==='pHYs'){assert.equal(n,9);phys=[png.readUInt32BE(i+8),png.readUInt32BE(i+12),png[i+16]];break}i+=n+12}
+  assert.deepEqual(phys,[Math.round(300/.0254),Math.round(300/.0254),1]);
+  const svgCheck=await page.evaluate(x=>{const d=new DOMParser().parseFromString(x,'image/svg+xml'),images=[...d.querySelectorAll('image')],ids=[...d.querySelectorAll('[id]')].map(e=>e.id);return {parseError:!!d.querySelector('parsererror'),images:images.length,embedded:images.every(e=>(e.getAttribute('href')||e.getAttributeNS('http://www.w3.org/1999/xlink','href')||'').startsWith('data:image/')),missingClip:[...d.querySelectorAll('[clip-path]')].filter(e=>{const id=e.getAttribute('clip-path').match(/#([^)]+)/)?.[1];return id&&!d.getElementById(id)}).length,uniqueIds:new Set(ids).size===ids.length}},svg);
+  assert.deepEqual(svgCheck,{parseError:false,images:11,embedded:true,missingClip:0,uniqueIds:true});
+  pass('RC2.6 PNG physical DPI and standalone SVG embedded images, unique IDs and clip references');
+
   await page.reload();const [chooser]=await Promise.all([page.waitForEvent('filechooser'),page.locator('[data-a="sciOpenProject"]').first().evaluate(e=>e.click())]);await chooser.setFiles({name:'Complex_Figure.figure.json',mimeType:'application/json',buffer:project});await page.waitForFunction(()=>root.querySelectorAll('image').length===11);
   assert.equal(await page.evaluate(()=>root.querySelectorAll('[data-sci-workspace]').length),6);assert.deepEqual(errors,[]);
   report.status='success';pass('Editable Figure project, PNG 300 DPI, TIFF 600 DPI, SVG and project reopen');
