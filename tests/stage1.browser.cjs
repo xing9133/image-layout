@@ -78,6 +78,18 @@ const fs=require('node:fs/promises'),assert=require('node:assert/strict'),{creat
  const transformTest=await page.evaluate(()=>{const before=sel.map(e=>bbox(e)),b=sb;applyM(about(S(1.2),b.x,b.y));const scaled=sel.map(e=>bbox(e));applyM(T(12,8));const moved=sel.map(e=>bbox(e));return {count:sel.length,uniform:scaled.every((v,j)=>Math.abs(v.w/before[j].w-1.2)<.001&&Math.abs(v.h/before[j].h-1.2)<.001),spacing:Math.abs((scaled[1].x-scaled[0].x)/(before[1].x-before[0].x)-1.2)<.001,move:moved.every((v,j)=>Math.abs(v.x-scaled[j].x-12)<.001&&Math.abs(v.y-scaled[j].y-8)<.001)}});
  assert.deepEqual(transformTest,{count:2,uniform:true,spacing:true,move:true});
  console.log('PASS multi-object uniform scale, relative spacing and translation');
+ {
+ const moveHandle=await page.locator('#mHud [data-h="mv"]').boundingBox();
+ assert.ok(moveHandle);
+ const x=moveHandle.x+moveHandle.width/2,y=moveHandle.y+moveHandle.height/2;
+ const before=await page.evaluate(()=>sel.map(e=>bbox(e)));
+ await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+32,y+24,{steps:10});await page.mouse.up();
+ const after=await page.evaluate(()=>sel.map(e=>bbox(e)));
+ assert.equal(after.length,2);
+ assert.ok(Math.abs(after[0].x-before[0].x)>0.1,'move handle must translate selection');
+ assert.ok(after.every((v,j)=>Math.abs(v.x-before[j].x-(after[0].x-before[0].x))<.001&&Math.abs(v.y-before[j].y-(after[0].y-before[0].y))<.001),'both objects must move by the same displacement');
+ console.log('PASS real pointer multi-object move handle');
+ }
  await page.evaluate(ids=>{ids.forEach(id=>byId(id).remove());ctx=root;setSel([root.querySelector('image[data-sci-source]')])},selectionPoints.map(p=>p.id));
  console.log('PASS Ctrl click additive selection and toggle');
  let figureDownload;try{[figureDownload]=await Promise.all([page.waitForEvent('download'),page.locator('[data-a="sciSaveProject"]').evaluate(e=>e.click())])}catch(e){console.error('Project export failed:',JSON.stringify({errors,status:await page.locator('#mMsg').textContent(),hasSource:await page.locator('image[data-sci-source]').count()}));throw e}
