@@ -8404,7 +8404,7 @@ function move(e){if(!root)return;const p=vp(e),u=toU(p);mouse=p;p[0]>=0&&p[1]>=0
   if(D.t==='move'){let h=1,v=1;if(e.shiftKey){let a;[dx,dy,a]=q45(dx,dy);a%2?h=v=0:a%4?h=0:v=0}let x=dx/(Z*k),y=dy/(Z*k);D.g=0;
     if(!cmd(e)){const s=(p,w,a)=>{let d=5/(Z*k),r=null;for(const q of a)for(const o of[0,w/2,w]){const f=q-p-o;abs(f)<abs(d)&&(d=f,r=q)}return r==null?[0,r]:[d,r]},[fx,gx]=h?s(b0.x+x,b0.w,D.sn[0]):[0],[fy,gy]=v?s(b0.y+y,b0.h,D.sn[1]):[0];x+=fx;y+=fy;D.g=[gx,gy]}M=T(x,y)}
   else if(D.t==='sc'){const w=D.h.includes('w'),n=D.h.includes('n'),ex=/[ew]/.test(D.h),ey=/[ns]/.test(D.h),ax=w?b.x+b.w:b.x,ay=n?b.y+b.h:b.y,vx=ex?(w?b.x:b.x+b.w)-ax:0,vy=ey?(n?b.y:b.y+b.h)-ay:0;if(!(vx||vy))return;
-    let sx=vx?(u.x-ax)/vx:1,sy=vy?(u.y-ay)/vy:1;if(ex&&ey&&!e.shiftKey)sx=sy=((u.x-ax)*vx+(u.y-ay)*vy)/(vx*vx+vy*vy);
+    const dx=u.x-D.u.x,dy=u.y-D.u.y;let sx=vx?1+dx/vx:1,sy=vy?1+dy/vy:1;if(ex&&ey&&!e.shiftKey)sx=sy=1+(dx*vx+dy*vy)/(vx*vx+vy*vy);
     M=about(S(sx||1e-3,sy||1e-3),ax,ay)}
   else if(D.t==='rot'){const cx=b.x+b.w/2,cy=b.y+b.h/2;let a=(atan2(u.y-cy,u.x-cx)-atan2(D.u.y-cy,D.u.x-cx))*180/PI;if(e.shiftKey)a=round(a/15)*15;M=about(Rot(a),cx,cy)}
   else{e.shiftKey&&/^(line|arrow|inhibit|brace)$/.test(D.t)&&([dx,dy]=q45(dx,dy));
