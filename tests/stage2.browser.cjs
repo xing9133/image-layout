@@ -56,7 +56,7 @@ await page.locator('[data-a="sciPrepareGroupUpdate"]').evaluate(e=>e.click());
 await page.locator('#assayMatrixDialog').waitFor({state:'visible'});
 page.once('dialog',d=>d.accept());
 await frame.locator('#export').click();
-await page.waitForFunction(()=>document.querySelector('[data-sci-workspace="matrix"][data-sci-revision="2"]')&&!document.querySelector('#assayMatrixDialog').open);
+try{await page.waitForFunction(()=>document.querySelector('[data-sci-workspace="matrix"][data-sci-revision="2"]')&&!document.querySelector('#assayMatrixDialog').open,{timeout:15000})}catch(e){console.error('Group replacement timeout diagnostics',JSON.stringify({status:await page.locator('#mMsg').textContent(),workspaceStatus:await frame.locator('#status').textContent().catch(()=>null),dialogOpen:await page.locator('#assayMatrixDialog').evaluate(x=>x.open),groups:await page.locator('[data-sci-workspace="matrix"]').evaluateAll(els=>els.map(x=>({id:x.getAttribute('data-sci-group-id'),revision:x.getAttribute('data-sci-revision')}))),errors}));throw e}
 const afterUpdate=await page.locator('[data-sci-workspace="matrix"][data-sci-revision="2"]').evaluate(g=>{
  const r=g.getBoundingClientRect();return {id:g.getAttribute('data-sci-group-id'),rect:{x:r.x,y:r.y,w:r.width,h:r.height}}});
 assert.equal(afterUpdate.id,beforeUpdate.id,'explicit replacement must preserve stable group ID');
