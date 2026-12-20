@@ -48,3 +48,32 @@ assert(insetValid('high',indOpts,independent,[pa,p2],1));assert(!insetValid('hig
 
 const fixed=vm.runInNewContext(html.slice(html.indexOf('function fixedMatrixROI('),html.indexOf('function resolveCell('))+'\nfixedMatrixROI');
 assert.deepEqual(plain(fixed({w:100,h:80},30,20,50,40)),{x:35,y:30,w:30,h:20});assert.deepEqual(plain(fixed({w:100,h:80},30,20,100,80)),{x:70,y:60,w:30,h:20});assert.deepEqual(plain(fixed({w:100,h:80},30,20,0,0)),{x:0,y:0,w:30,h:20});assert.equal(fixed({w:100,h:80},101,20,50,40),null);assert.equal(fixed({w:100,h:80},30.5,20,50,40),null);assert.equal(fixed({w:100,h:80,vector:true},30,20,50,40),null);console.log('PASS Stage 3.1 fixed ROI dimensions, bounds and invalid inputs');
+
+
+// Safe folder import and non-destructive filename matching (P0).
+assert(html.includes('id="folderFiles"')&&html.includes('webkitdirectory'));
+assert(html.includes('id="matchPreview"')&&html.includes('id="applyMatch"'));
+const planStart=html.indexOf('function planFilenameAssignments(){');
+const planEnd=html.indexOf("$('match').onclick=",planStart);
+assert(planStart>0&&planEnd>planStart,'matching plan function must be available');
+const planSource=html.slice(planStart,planEnd);
+function matchingPlan(files,initialCells={}){
+ const scope={assets:files.map((name,i)=>({id:'source-'+i,file:{name}})),rows:['Control','Model'],cols:['DAPI','IBA1'],cells:initialCells};
+ return plain(vm.runInNewContext(
+   'const key=(r,c)=>JSON.stringify([r,c]);'+
+   html.slice(html.indexOf('function nameTokens('),html.indexOf('function validROI('))+
+   planSource+'\nplanFilenameAssignments()',scope));
+}
+const plan=matchingPlan(['Control_DAPI_01.png','Control_IBA1_01.tif','Model_DAPI_01.tif','unlabeled.png']);
+assert.equal(plan.assignments.length,3);
+assert.deepEqual(plan.assignments.map(x=>x.name),['Control_DAPI_01.png','Control_IBA1_01.tif','Model_DAPI_01.tif']);
+assert.equal(plan.skipped.length,1);
+assert.equal(plan.conflicts.length,0);
+const collide=matchingPlan(['Control_DAPI_01.png','Control_DAPI_02.png','Model_IBA1.png']);
+assert.equal(collide.assignments.length,1,'two images matching the same cell must never auto-assign');
+assert.equal(collide.conflicts.length,1);
+const occupied=matchingPlan(['Control_DAPI_01.png','Model_IBA1.png'],{'["Control","DAPI"]':'existing-source'});
+assert.equal(occupied.assignments.length,1);
+assert.equal(occupied.conflicts.length,1);
+assert(!html.includes("cells[k]=list[0].id;assigned++"),'legacy direct mutation without preview must be removed');
+console.log('PASS safe non-overwriting filename preview, folder input and collision handling');
