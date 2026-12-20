@@ -69,7 +69,7 @@ const fs=require('node:fs/promises'),assert=require('node:assert/strict'),{creat
  const anchor=await page.locator('#mHud [data-h="nw"]').boundingBox();
  assert.ok(anchor);
  const hx=handle.x+handle.width/2,hy=handle.y+handle.height/2,ax=anchor.x+anchor.width/2,ay=anchor.y+anchor.height/2;
- await page.mouse.move(hx,hy);await page.mouse.down();await page.mouse.move(ax+(hx-ax)*1.15,ay+(hy-ay)*1.15,{steps:8});await page.mouse.up();
+ await page.mouse.move(hx,hy);await page.mouse.down();const dragStart=await page.evaluate(()=>({kind:D?.t,handle:D?.h,box:D?.b,zoom:Z}));await page.mouse.move(ax+(hx-ax)*1.15,ay+(hy-ay)*1.15,{steps:8});const dragMatrix=await page.evaluate(()=>({kind:D?.t,matrix:D?.M?.toString(),active:D?.on}));await page.mouse.up();console.log('corner drag diagnostics',JSON.stringify({hx,hy,ax,ay,dragStart,dragMatrix,beforeDrag,after:await page.evaluate(()=>sel.map(e=>bbox(e)))}));
  const afterDrag=await page.evaluate(()=>sel.map(e=>bbox(e)));
  assert.equal(afterDrag.length,2);
  assert.ok(afterDrag.every((v,j)=>Math.abs(v.w/beforeDrag[j].w-1.15)<.04&&Math.abs(v.h/beforeDrag[j].h-1.15)<.04),'corner drag must scale both objects proportionally');
