@@ -60,6 +60,10 @@ const fs=require('node:fs/promises'),assert=require('node:assert/strict'),{creat
  assert.deepEqual(await page.evaluate(()=>sel.map(e=>e.id).sort()),selectionPoints.map(p=>p.id).sort());
  await page.keyboard.down('Control');await page.mouse.click(selectionPoints[1].x,selectionPoints[1].y);await page.keyboard.up('Control');
  assert.deepEqual(await page.evaluate(()=>sel.map(e=>e.id)),[selectionPoints[0].id]);
+ await page.keyboard.down('Control');await page.mouse.click(selectionPoints[1].x,selectionPoints[1].y);await page.keyboard.up('Control');
+ const transformTest=await page.evaluate(()=>{const before=sel.map(e=>bbox(e)),b=sb;applyM(about(S(1.2),b.x,b.y));const scaled=sel.map(e=>bbox(e));applyM(T(12,8));const moved=sel.map(e=>bbox(e));return {count:sel.length,uniform:scaled.every((v,j)=>Math.abs(v.w/before[j].w-1.2)<.001&&Math.abs(v.h/before[j].h-1.2)<.001),spacing:Math.abs((scaled[1].x-scaled[0].x)/(before[1].x-before[0].x)-1.2)<.001,move:moved.every((v,j)=>Math.abs(v.x-scaled[j].x-12)<.001&&Math.abs(v.y-scaled[j].y-8)<.001)}});
+ assert.deepEqual(transformTest,{count:2,uniform:true,spacing:true,move:true});
+ console.log('PASS multi-object uniform scale, relative spacing and translation');
  await page.evaluate(ids=>{ids.forEach(id=>byId(id).remove());ctx=root;setSel([root.querySelector('image[data-sci-source]')])},selectionPoints.map(p=>p.id));
  console.log('PASS Ctrl click additive selection and toggle');
  let figureDownload;try{[figureDownload]=await Promise.all([page.waitForEvent('download'),page.locator('[data-a="sciSaveProject"]').evaluate(e=>e.click())])}catch(e){console.error('Project export failed:',JSON.stringify({errors,status:await page.locator('#mMsg').textContent(),hasSource:await page.locator('image[data-sci-source]').count()}));throw e}
