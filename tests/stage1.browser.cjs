@@ -89,6 +89,17 @@ const fs=require('node:fs/promises'),assert=require('node:assert/strict'),{creat
  assert.ok(Math.abs(after[0].x-before[0].x)>0.1,'move handle must translate selection');
  assert.ok(after.every((v,j)=>Math.abs(v.x-before[j].x-(after[0].x-before[0].x))<.001&&Math.abs(v.y-before[j].y-(after[0].y-before[0].y))<.001),'both objects must move by the same displacement');
  console.log('PASS real pointer multi-object move handle');
+ const rotateHandle=await page.locator('#mHud [data-h="rot"]').boundingBox();
+ assert.ok(rotateHandle);
+ const center=await page.locator('#mHud [data-h="mv"]').boundingBox();
+ const cx=center.x+center.width/2,cy=center.y+center.height/2,rx=rotateHandle.x+rotateHandle.width/2,ry=rotateHandle.y+rotateHandle.height/2;
+ const prior=await page.evaluate(()=>sel.map(e=>{const b=bbox(e);return [b.x+b.w/2,b.y+b.h/2]}));
+ await page.mouse.move(rx,ry);await page.mouse.down();await page.mouse.move(cx-(ry-cy),cy+(rx-cx),{steps:12});await page.mouse.up();
+ const rotated=await page.evaluate(()=>sel.map(e=>{const b=bbox(e);return [b.x+b.w/2,b.y+b.h/2]}));
+ const dx=prior[1][0]-prior[0][0],dy=prior[1][1]-prior[0][1],ex=rotated[1][0]-rotated[0][0],ey=rotated[1][1]-rotated[0][1];
+ assert.ok(Math.abs(Math.hypot(ex,ey)/Math.hypot(dx,dy)-1)<.02,'rotation must preserve object spacing');
+ assert.ok(Math.abs(dx*ex+dy*ey)/Math.hypot(dx,dy)/Math.hypot(ex,ey)<.05,'quarter-turn must rotate the selection axis');
+ console.log('PASS real pointer multi-object rotation');
  }
  await page.evaluate(ids=>{ids.forEach(id=>byId(id).remove());ctx=root;setSel([root.querySelector('image[data-sci-source]')])},selectionPoints.map(p=>p.id));
  console.log('PASS Ctrl click additive selection and toggle');
