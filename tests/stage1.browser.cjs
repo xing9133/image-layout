@@ -51,6 +51,9 @@ const fs=require('node:fs/promises'),assert=require('node:assert/strict'),{creat
  await page.waitForSelector('[data-a="sciSaveProject"]',{state:'attached'});
  await page.locator('#mFile').setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:raw});
  await page.waitForSelector('image[data-sci-source]',{state:'attached'});
+ const zoomPreview=await page.evaluate(()=>{const s=root.querySelector('image[data-sci-source]'),[r,i]=fgZoom(s,[.1,.1,.4,.6],{w:.75,c:'#222',m:2,f:false,l:false});ctx=root;setSel([r]);const original=fgCk(i),before=i.getAttribute('transform');fgPre();fgPv(T(fgCR(s).w*.1,0));const clip=document.querySelector('#mGF clipPath rect'),result={preview:!!clip,changed:!!clip&&Math.abs(+clip.getAttribute('x')-original.x)>1e-6,originalUnchanged:fgCk(i).x===original.x&&i.getAttribute('transform')===before};fgRs();result.cleared=!document.querySelector('#mGF clipPath');r.remove();i.remove();setSel([s]);return result});
+ assert.deepEqual(zoomPreview,{preview:true,changed:true,originalUnchanged:true,cleared:true});
+ console.log('PASS linked inset live crop preview and cancellation isolation');
  let figureDownload;try{[figureDownload]=await Promise.all([page.waitForEvent('download'),page.locator('[data-a="sciSaveProject"]').evaluate(e=>e.click())])}catch(e){console.error('Project export failed:',JSON.stringify({errors,status:await page.locator('#mMsg').textContent(),hasSource:await page.locator('image[data-sci-source]').count()}));throw e}
  const figure=JSON.parse(await fs.readFile(await figureDownload.path(),'utf8'));
  assert.equal(figure.format,'svguest-figure-project');
