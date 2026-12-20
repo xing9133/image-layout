@@ -100,6 +100,15 @@ const fs=require('node:fs/promises'),assert=require('node:assert/strict'),{creat
  assert.ok(Math.abs(Math.hypot(ex,ey)/Math.hypot(dx,dy)-1)<.02,'rotation must preserve object spacing');
  assert.ok(Math.abs(dx*ex+dy*ey)/Math.hypot(dx,dy)/Math.hypot(ex,ey)<.05,'quarter-turn must rotate the selection axis');
  console.log('PASS real pointer multi-object rotation');
+ const ids=await page.evaluate(()=>sel.map(e=>e.id));
+ await page.keyboard.press('Control+z');
+ const undone=await page.evaluate(ids=>ids.map(id=>{const b=bbox(byId(id));return [b.x+b.w/2,b.y+b.h/2]}),ids);
+ assert.ok(undone.every((p,j)=>Math.hypot(p[0]-prior[j][0],p[1]-prior[j][1])<.01),'undo must restore pre-rotation positions');
+ await page.keyboard.press('Control+Shift+z');
+ const redone=await page.evaluate(ids=>ids.map(id=>{const b=bbox(byId(id));return [b.x+b.w/2,b.y+b.h/2]}),ids);
+ assert.ok(redone.every((p,j)=>Math.hypot(p[0]-rotated[j][0],p[1]-rotated[j][1])<.01),'redo must restore rotated positions');
+ await page.evaluate(ids=>{ctx=root;setSel(ids.map(id=>byId(id)))},ids);
+ console.log('PASS multi-object rotation undo and redo');
  }
  await page.evaluate(ids=>{ids.forEach(id=>byId(id).remove());ctx=root;setSel([root.querySelector('image[data-sci-source]')])},selectionPoints.map(p=>p.id));
  console.log('PASS Ctrl click additive selection and toggle');
