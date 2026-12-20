@@ -8378,7 +8378,7 @@ function down(e){if(!root||e.target.closest('.ed'))return;finish(true);document.
   if(tool==='text'){const t=hit(e),tt=t&&t.closest('text');if(tt){ctx=tt.parentNode;setSel([tt]);edit(tt,t,undefined,0,e)}else if(t&&t.hasAttribute('data-sg-shape')&&stCan(t))stText(t,e);else newText(u);return}
   if(tool!=='sel'){const ln=LNT.test(tool),T=ln&&!e.shiftKey?snapT():undefined,[s,,o]=ln?e.shiftKey?[u,0,null]:lsn(u,e,T):gsn(u,e),q=e.shiftKey?p:toS(s);D={t:tool,p:q,u:toU(q),os:T,sp:o||null,sp0:ln&&o||null};return cap()}
   const t0=hit(e),w=cmd(e),lb=w||e.shiftKey?null:stLb(t0),t=lb?fgT(lb)[0]:t0;
-  const bg=t&&!e.shiftKey&&bd(t);if(!t||e.shiftKey||bg){D={t:'band',p,u,add:e.shiftKey,h:t,w,tch:e.altKey!==opts.touch,bg:bg&&t};return cap()}
+  const bg=t&&!e.shiftKey&&bd(t);if(!t||e.shiftKey||w||bg){D={t:'band',p,u,add:e.shiftKey||w,h:t,w,tch:e.altKey!==opts.touch,bg:!w&&bg&&t};return cap()}
   const[ob,c]=grab(t,w),was=sel.some(s=>s.contains(t)),pre=sel[0];if(!was){ctx=c;setSel([ob])}D={t:'move',p,u,el:ob,c,was,pre,lb};cap()}
 function move(e){if(!root)return;const p=vp(e),u=toU(p);mouse=p;p[0]>=0&&p[1]>=0&&p[0]<=view.clientWidth&&p[1]<=view.clientHeight&&(p[0]>view.clientWidth-28||p[1]>view.clientHeight-28)&&sbWake();posT(`${((u.x-vb.x)*U).toFixed(1)}, ${((u.y-vb.y)*U).toFixed(1)} mm`);if(!D){hoverAt(e);return rulers()}D.t!=='pan'&&(edgeE=e,edgeR||(edgeR=requestAnimationFrame(edgeTick)));
   let dx=p[0]-D.p[0],dy=p[1]-D.p[1];
