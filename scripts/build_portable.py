@@ -5,7 +5,7 @@ import argparse, hashlib, json, shutil, zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNTIME = ["app.html", "wb.html", "matrix.html", "matrix-tiff.js",
-           "matrix-fluorescence.js", "matrix-vector.js"]
+           "matrix-fluorescence.js", "matrix-vector.js", "wb-rotation.js", "emf-vector.js"]
 LICENSES = ["LICENSE", "README.md", "docs/portable-zh.md", "fonts/OFL-Inter.txt",
             "fonts/OFL-NotoSansSC.txt", "fonts/build-fonts.py",
             "fonts/ui-sans.woff2", "fonts/ui-sc.woff2"]
