@@ -109,6 +109,14 @@ const fs=require('node:fs/promises'),assert=require('node:assert/strict'),{creat
  assert.ok(redone.every((p,j)=>Math.hypot(p[0]-rotated[j][0],p[1]-rotated[j][1])<.01),'redo must restore rotated positions');
  await page.evaluate(ids=>{ctx=root;setSel(ids.map(id=>byId(id)))},ids);
  console.log('PASS multi-object rotation undo and redo');
+ const marquee=await page.evaluate(ids=>{const objects=ids.map(id=>byId(id));const boxes=objects.map(e=>e.getBoundingClientRect());setSel([]);return {left:Math.min(...boxes.map(b=>b.left))-12,top:Math.min(...boxes.map(b=>b.top))-12,right:Math.max(...boxes.map(b=>b.right))+12,bottom:Math.max(...boxes.map(b=>b.bottom))+12,boxes:boxes.map(b=>({left:b.left,top:b.top,right:b.right,bottom:b.bottom}))}},ids);
+ await page.keyboard.down('Control');await page.mouse.move(marquee.left,marquee.top);await page.mouse.down();await page.mouse.move(marquee.right,marquee.bottom,{steps:12});await page.mouse.up();await page.keyboard.up('Control');
+ assert.ok(await page.evaluate(ids=>ids.every(id=>sel.some(e=>e.id===id)),ids),'marquee must select both test objects');
+ await page.evaluate(ids=>{ctx=root;setSel([byId(ids[0])])},ids);
+ const box=marquee.boxes[1];
+ await page.keyboard.down('Control');await page.mouse.move(box.left-2,box.top-2);await page.mouse.down();await page.mouse.move(box.right+2,box.bottom+2,{steps:10});await page.mouse.up();await page.keyboard.up('Control');
+ assert.ok(await page.evaluate(ids=>ids.every(id=>sel.some(e=>e.id===id)),ids),'Ctrl marquee must preserve first selection and add second object');
+ console.log('PASS Ctrl marquee multi-object selection and additive marquee');
  }
  await page.evaluate(ids=>{ids.forEach(id=>byId(id).remove());ctx=root;setSel([root.querySelector('image[data-sci-source]')])},selectionPoints.map(p=>p.id));
  console.log('PASS Ctrl click additive selection and toggle');
