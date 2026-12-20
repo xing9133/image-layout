@@ -1,2 +1,11 @@
 .DS_Store
 fonts/src/
+desktop-dist/
+src-tauri/target/
+src-tauri/icons/
+src-tauri/gen/
+build-logs/
+build-cache/
+dist/
+desktop-report/
+scripts/__pycache__/

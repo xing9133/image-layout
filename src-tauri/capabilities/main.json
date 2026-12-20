@@ -1,0 +1,8 @@
+{
+  "identifier": "local-ui-only",
+  "description": "Local HTML UI; only the app's on-demand read-only EMF clipboard command is registered",
+  "windows": [
+    "main"
+  ],
+  "permissions": []
+}

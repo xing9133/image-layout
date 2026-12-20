@@ -1,7 +1,7 @@
 name: Portable Windows acceptance
 on:
   push:
-    branches: [stage2-assay-workspaces]
+    branches: [stage2-assay-workspaces, desktop-tauri]
   pull_request:
     branches: [main]
   workflow_dispatch:

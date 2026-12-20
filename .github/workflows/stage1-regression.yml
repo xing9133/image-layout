@@ -1,7 +1,7 @@
 name: Scientific figure regression
 on:
   push:
-    branches: [stage1-core-reliability, stage2-assay-workspaces]
+    branches: [stage1-core-reliability, stage2-assay-workspaces, desktop-tauri]
   pull_request:
     branches: [main]
   workflow_dispatch:

@@ -1,0 +1,51 @@
+name: RC2.4 real microscopy TIFF regression
+on:
+  push:
+    branches: [desktop-tauri]
+    paths:
+      - matrix.html
+      - matrix-*.js
+      - app.html
+      - tests/rc24.*
+      - .github/workflows/rc24-microscopy.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  microscopy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download public training TIFF and prepare lossless test channels
+        run: |
+          mkdir -p /tmp/rc24-microscopy
+          curl -fL --retry 3 --max-time 90 'https://raw.githubusercontent.com/NEUBIAS/training-resources/master/image_data/xyc_16bit__cell_dna_mts_actin.tif' -o /tmp/rc24-microscopy/hela-16bit.tif
+          python -m pip install numpy tifffile imagecodecs
+          python tests/rc24.prepare-microscopy.py /tmp/rc24-microscopy
+      - run: npm install --no-save playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - name: Browser microscopy regression
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/rc24-microscopy/http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/matrix.html >/dev/null && break; sleep 1; done
+          node tests/rc24.real-microscopy.browser.cjs
+      - name: Upload test reports (no image redistribution)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rc24-microscopy-report
+          path: |
+            /tmp/rc24-microscopy/microscopy.json
+            /tmp/rc24-microscopy/report.json
+            /tmp/rc24-microscopy/http.log
+          if-no-files-found: warn
+          retention-days: 14
