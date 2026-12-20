@@ -24,6 +24,21 @@ await page.locator('[data-a="sciReopenWorkspace"]').evaluate(e=>e.click());
 await page.locator('#assayMatrixDialog').waitFor({state:'visible'});
 assert.equal(await page.locator('[data-sci-workspace][data-sci-group-id]').count(),groupCountBefore,'opening source workspace must not change existing groups');
 await page.locator('#assayMatrixClose').click();
+// Explicit update of the selected imported group: preserve group ID and external geometry.
+const beforeUpdate=await page.locator('[data-sci-workspace="matrix"][data-sci-group-id]').first().evaluate(g=>{
+ const r=g.getBoundingClientRect();return {id:g.getAttribute('data-sci-group-id'),rect:{x:r.x,y:r.y,w:r.width,h:r.height}}});
+page.once('dialog',d=>d.accept());
+await page.locator('[data-a="sciPrepareGroupUpdate"]').evaluate(e=>e.click());
+await page.locator('#assayMatrixDialog').waitFor({state:'visible'});
+page.once('dialog',d=>d.accept());
+await frame.locator('#export').click();
+await page.waitForFunction(()=>document.querySelector('[data-sci-workspace="matrix"][data-sci-revision="2"]')&&!document.querySelector('#assayMatrixDialog').open);
+const afterUpdate=await page.locator('[data-sci-workspace="matrix"][data-sci-revision="2"]').evaluate(g=>{
+ const r=g.getBoundingClientRect();return {id:g.getAttribute('data-sci-group-id'),rect:{x:r.x,y:r.y,w:r.width,h:r.height}}});
+assert.equal(afterUpdate.id,beforeUpdate.id,'explicit replacement must preserve stable group ID');
+assert.equal(await page.locator('[data-sci-workspace="matrix"]').count(),groupCountBefore,'replacement must not append an extra group');
+for(const coord of ['x','y','w','h'])assert(Math.abs(afterUpdate.rect[coord]-beforeUpdate.rect[coord])<1.5,'replacement must preserve bbox '+coord);
+console.log('PASS explicit in-place matrix replacement retained identity, group count and geometry');
 
 const [fig]=await Promise.all([page.waitForEvent('download'),page.locator('[data-a="sciSaveProject"]').evaluate(e=>e.click())]);const figure=JSON.parse(await fs.readFile(await fig.path(),'utf8'));assert.equal(figure.sources.filter(s=>s.id.startsWith('matrix-')).length,4);assert(figure.svg.includes('data-sci-group-id=')&&figure.svg.includes('data-sci-revision='),'Figure project must retain workspace group identity metadata');assert.equal(figure.untrackedImageCount,0);assert.deepEqual(errors,[]);
 console.log('PASS Stage 2 embedded matrix editable import and source linkage');
