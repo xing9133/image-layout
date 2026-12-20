@@ -36,6 +36,41 @@ await page.locator('[data-a="sciReopenWorkspace"]').evaluate(e=>e.click());
 await page.locator('#assayMatrixDialog').waitFor({state:'visible'});
 assert.equal(await page.locator('[data-sci-workspace][data-sci-group-id]').count(),groupCountBefore,'opening source workspace must not change existing groups');
 await page.locator('#assayMatrixClose').click();
+const beforeUpdate=await page.locator('[data-sci-workspace="matrix"][data-sci-group-id]').first().evaluate(g=>{
+ const r=g.getBoundingClientRect();return {id:g.getAttribute('data-sci-group-id'),rect:{x:r.x,y:r.y,w:r.width,h:r.height}}});
+// Closing the source workspace must disarm pending replacement.
+page.once('dialog',d=>d.accept());
+await page.locator('[data-a="sciPrepareGroupUpdate"]').evaluate(e=>e.click());
+await page.locator('#assayMatrixDialog').waitFor({state:'visible'});
+await page.locator('#assayMatrixClose').click();
+assert.equal(await page.locator('[data-sci-workspace="matrix"][data-sci-revision="1"]').count(),1);
+// The explicit cancel command must also leave the existing group unchanged.
+page.once('dialog',d=>d.accept());
+await page.locator('[data-a="sciPrepareGroupUpdate"]').evaluate(e=>e.click());
+await page.locator('#assayMatrixDialog').waitFor({state:'visible'});
+await page.locator('[data-a="sciCancelGroupUpdate"]').evaluate(e=>e.click());
+await page.locator('#assayMatrixClose').click();
+assert.equal(await page.locator('[data-sci-workspace="matrix"][data-sci-revision="1"]').count(),1);
+page.once('dialog',d=>d.accept());
+await page.locator('[data-a="sciPrepareGroupUpdate"]').evaluate(e=>e.click());
+await page.locator('#assayMatrixDialog').waitFor({state:'visible'});
+page.once('dialog',d=>d.accept());
+await frame.locator('#export').click();
+try{await page.waitForFunction(()=>document.querySelector('[data-sci-workspace="matrix"][data-sci-revision="2"]')&&!document.querySelector('#assayMatrixDialog').open,{timeout:15000})}catch(e){console.error('Group replacement timeout diagnostics',JSON.stringify({status:await page.locator('#mMsg').textContent(),workspaceStatus:await frame.locator('#status').textContent().catch(()=>null),dialogOpen:await page.locator('#assayMatrixDialog').evaluate(x=>x.open),groups:await page.locator('[data-sci-workspace="matrix"]').evaluateAll(els=>els.map(x=>({id:x.getAttribute('data-sci-group-id'),revision:x.getAttribute('data-sci-revision')}))),errors}));throw e}
+const afterUpdate=await page.locator('[data-sci-workspace="matrix"][data-sci-revision="2"]').evaluate(g=>{
+ const r=g.getBoundingClientRect();return {id:g.getAttribute('data-sci-group-id'),rect:{x:r.x,y:r.y,w:r.width,h:r.height}}});
+assert.equal(afterUpdate.id,beforeUpdate.id,'explicit replacement must preserve stable group ID');
+assert.equal(await page.locator('[data-sci-workspace="matrix"]').count(),groupCountBefore,'replacement must not append an extra group');
+for(const coord of ['x','y','w','h'])assert(Math.abs(afterUpdate.rect[coord]-beforeUpdate.rect[coord])<1.5,'replacement must preserve bbox '+coord);
+const updatedId=afterUpdate.id;
+await page.locator('[data-a="undo"]').evaluate(e=>e.click());
+await page.waitForFunction(()=>document.querySelector('[data-sci-workspace="matrix"][data-sci-revision="1"]'));
+assert.equal(await page.locator('[data-sci-workspace="matrix"]').count(),groupCountBefore,'undo must restore exactly one original group');
+assert.equal(await page.locator('[data-sci-workspace="matrix"][data-sci-revision="1"]').getAttribute('data-sci-group-id'),updatedId);
+await page.locator('[data-a="redo"]').evaluate(e=>e.click());
+await page.waitForFunction(()=>document.querySelector('[data-sci-workspace="matrix"][data-sci-revision="2"]'));
+console.log('PASS explicit in-place matrix replacement, stable identity, geometry and undo/redo');
+
 
 const [fig]=await Promise.all([page.waitForEvent('download'),page.locator('[data-a="sciSaveProject"]').evaluate(e=>e.click())]);const figure=JSON.parse(await fs.readFile(await fig.path(),'utf8'));assert.equal(figure.sources.filter(s=>s.id.startsWith('matrix-')).length,4);assert(figure.svg.includes('data-sci-group-id=')&&figure.svg.includes('data-sci-revision='),'Figure project must retain workspace group identity metadata');assert.equal(figure.untrackedImageCount,0);assert.deepEqual(errors,[]);
 console.log('PASS Stage 2 embedded matrix editable import and source linkage');
