@@ -117,6 +117,14 @@ const fs=require('node:fs/promises'),assert=require('node:assert/strict'),{creat
  await page.keyboard.down('Control');await page.mouse.move(box.left-2,box.top-2);await page.mouse.down();await page.mouse.move(box.right+2,box.bottom+2,{steps:10});await page.mouse.up();await page.keyboard.up('Control');
  assert.ok(await page.evaluate(ids=>ids.every(id=>sel.some(e=>e.id===id)),ids),'Ctrl marquee must preserve first selection and add second object');
  console.log('PASS Ctrl marquee multi-object selection and additive marquee');
+ await page.evaluate(ids=>{ctx=root;setSel(ids.map(id=>byId(id)))},ids);
+ const se=await page.locator('#mHud [data-h="se"]').boundingBox();
+ const span2=await page.evaluate(()=>{const a=toS({x:sb.x,y:sb.y}),b=toS({x:sb.x+sb.w,y:sb.y+sb.h});return [b[0]-a[0],b[1]-a[1]]});
+ const beforeStretch=await page.evaluate(()=>sel.map(e=>bbox(e)));
+ await page.keyboard.down('Shift');await page.mouse.move(se.x+se.width/2,se.y+se.height/2);await page.mouse.down();await page.mouse.move(se.x+se.width/2+span2[0]*.5,se.y+se.height/2+span2[1]*.2,{steps:12});await page.mouse.up();await page.keyboard.up('Shift');
+ const afterStretch=await page.evaluate(()=>sel.map(e=>bbox(e)));
+ assert.ok(afterStretch.every((b,j)=>Math.abs(b.w/beforeStretch[j].w-1.5)<.04&&Math.abs(b.h/beforeStretch[j].h-1.2)<.04),'Shift corner drag must independently scale both axes');
+ console.log('PASS Shift independent-axis multi-object scaling');
  }
  await page.evaluate(ids=>{ids.forEach(id=>byId(id).remove());ctx=root;setSel([root.querySelector('image[data-sci-source]')])},selectionPoints.map(p=>p.id));
  console.log('PASS Ctrl click additive selection and toggle');
