@@ -37,7 +37,7 @@ const fs=require('node:fs/promises'),assert=require('node:assert/strict'),{creat
  await page.waitForSelector('[data-a="sciSaveProject"]',{state:'attached'});
  await page.locator('#mFile').setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:raw});
  await page.waitForSelector('image[data-sci-source]',{state:'attached'});
- const [figureDownload]=await Promise.all([page.waitForEvent('download'),page.locator('[data-a="sciSaveProject"]').evaluate(e=>e.click())]);
+ let figureDownload;try{[figureDownload]=await Promise.all([page.waitForEvent('download'),page.locator('[data-a="sciSaveProject"]').evaluate(e=>e.click())])}catch(e){console.error('Project export failed:',JSON.stringify({errors,status:await page.locator('#mMsg').textContent(),hasSource:await page.locator('image[data-sci-source]').count()}));throw e}
  const figure=JSON.parse(await fs.readFile(await figureDownload.path(),'utf8'));
  assert.equal(figure.format,'svguest-figure-project');
  assert.deepEqual(Buffer.from(figure.sources[0].data.split(',')[1],'base64'),raw);assert.equal(figure.sources[0].sha256,createHash('sha256').update(raw).digest('hex'));

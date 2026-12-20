@@ -30,6 +30,7 @@ await page.goto(url+'/app.html');assert.equal(await page.locator('#mWn[open]').c
 const frame=page.frameLocator('#assayMatrixFrame');await frame.locator('#load').setInputFiles({name:'test.json',mimeType:'application/json',buffer:buf});await frame.locator('#preview image').first().waitFor({state:'attached'});await frame.locator('#export').click();await page.waitForFunction(()=>document.querySelectorAll('image[data-sci-source^="matrix-"]').length>=4&&!document.querySelector('#assayMatrixDialog').open);
 const identities=await page.locator('[data-sci-workspace][data-sci-group-id][data-sci-revision="1"]').evaluateAll(els=>els.map(e=>({workspace:e.getAttribute('data-sci-workspace'),id:e.getAttribute('data-sci-group-id')})));assert(identities.some(e=>e.workspace==='matrix'&&e.id),'imported assay matrix must carry persistent group identity');assert.equal(new Set(identities.map(e=>e.id)).size,identities.length,'workspace IDs must be unique');
 const groupCountBefore=await page.locator('[data-sci-workspace][data-sci-group-id]').count();
+await page.evaluate(()=>setSel([document.querySelector('[data-sci-workspace="matrix"]')]));
 page.once('dialog',d=>d.accept());
 await page.locator('[data-a="sciReopenWorkspace"]').evaluate(e=>e.click());
 await page.locator('#assayMatrixDialog').waitFor({state:'visible'});

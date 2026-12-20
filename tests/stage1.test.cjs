@@ -111,3 +111,15 @@ assert.deepEqual(plainSlot(slot(panelBox,pageBox,[{x:0,y:0,w:180,h:120}],3)),{x:
 assert.deepEqual(plainSlot(slot({x:0,y:0,w:200,h:40},pageBox,[],3)),{x:0,y:123,outside:true});
 assert.deepEqual(plainSlot(slot(panelBox,{x:-10,y:-20,w:180,h:120},[],3)),{x:-10,y:-20,outside:false});
 console.log('PASS Stage 5 workspace placement: free slots, rows, full-page overflow and unchanged dimensions');
+
+
+// P0 guard: a resolved desktop merge must retain the full SVG editor, not
+// concatenate help-page markup directly with a later JavaScript fragment.
+const coreTokens=['function doImport(', 'function commit(', 'function setSel(', 'function svgText(', 'function sciWorkspaceSlot(', 'function sciPlaceWorkspace(', 'function ctm('];
+for(const name of coreTokens)assert(app.includes(name),'missing core editor definition: '+name);
+assert(app.includes('<dialog id="mNew"'),'help-page markup/dialogs were truncated');
+assert(app.indexOf('<dialog id="mNew"')<app.indexOf('function doImport('),'core editor HTML/JS boundaries corrupted');
+console.log('PASS desktop merge retains full scientific SVG editor core');
+
+for(const id of ['assayMatrixDialog','assayMatrixHeader','assayMatrixMin','assayMatrixMax','assayMatrixClose'])assert(app.includes('id="'+id+'"'),'missing desktop matrix control: '+id);
+console.log('PASS desktop matrix resize/drag controls exist for their JS event handlers');
