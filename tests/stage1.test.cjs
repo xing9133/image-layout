@@ -120,3 +120,6 @@ for(const name of coreTokens)assert(app.includes(name),'missing core editor defi
 assert(app.includes('<dialog id="mNew"'),'help-page markup/dialogs were truncated');
 assert(app.indexOf('<dialog id="mNew"')<app.indexOf('function doImport('),'core editor HTML/JS boundaries corrupted');
 console.log('PASS desktop merge retains full scientific SVG editor core');
+
+for(const id of ['assayMatrixDialog','assayMatrixHeader','assayMatrixMin','assayMatrixMax','assayMatrixClose'])assert(app.includes('id="'+id+'"'),'missing desktop matrix control: '+id);
+console.log('PASS desktop matrix resize/drag controls exist for their JS event handlers');
