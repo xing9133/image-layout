@@ -2813,7 +2813,7 @@ function doImport(txt,nm,workspace=false){const r=document.adoptNode(parse(txt,f
   for(const c of[...r.children])if(c.localName==='defs'){const d=defs();while(c.firstChild)d.appendChild(c.firstChild)}else if(isG(c)||c.localName==='style')g.appendChild(c);else if(/^(clipPath|mask|marker|pattern|symbol|linearGradient|radialGradient|filter)$/.test(c.localName))defs().appendChild(c);
   for(const l of[...g.getElementsByTagName('g')])isLayer(l)&&l.removeAttributeNS(NS.inkscape,'groupmode');
   setT(g,ctm(p).inverse().multiply(T(vb.x,vb.y)).multiply(S(uI/U)).multiply(T(hv?-b.x:0,hv?-b.y:0)));
-  p.appendChild(g);fgCut([g],pm);if(workspace){g.setAttribute('data-sci-workspace',workspace);g.setAttribute('data-sci-placement',sciPlaceWorkspace(g))}ctx=p;setSel([g],1);commit();cmykChk(g);return g}
+  p.appendChild(g);fgCut([g],pm);if(workspace){g.setAttribute('data-sci-workspace',workspace);g.setAttribute('data-sci-group-id',globalThis.crypto?.randomUUID?.()||uid('sci-group'));g.setAttribute('data-sci-revision','1');g.setAttribute('data-sci-placement',sciPlaceWorkspace(g))}ctx=p;setSel([g],1);commit();cmykChk(g);return g}
 // cfm(q,yes,no,x): an async confirm; where the host blocks confirm() (noM), the #mCf dialog
 let noM=0;const cfm=async(q,y,n='Cancel',x='')=>{if(!noM){const t=performance.now(),r=confirm(q+x);if(r||performance.now()-t>30)return r;noM=1}
   const d=$('mCf'),b=d.querySelectorAll('button');d.querySelector('p').textContent=q;b[0].textContent=y;b[1].textContent=n;d.returnValue='';d.onclick=e=>e.target.tagName==='BUTTON'&&d.close(e.target.value);d.showModal();return new Promise(r=>d.onclose=()=>r(d.returnValue==='ok'))};
