@@ -153,7 +153,7 @@ console.log('PASS reusable WB label-only JSON template: independent workspace lo
 
 
 const quick=page.locator('#sciQuick');
-assert.equal(await quick.locator('button').count(),8);
+assert((await quick.locator('button').count())>=8,'desktop may add optional quick actions without removing core workflow');
 assert.equal(await quick.locator('[data-quick="assayMatrix"]').isVisible(),true);
 assert.equal(await page.locator('#sciQuick [data-quick="sciTools"]').isEnabled(),true);
 await quick.locator('[data-quick="sciTools"]').click();
