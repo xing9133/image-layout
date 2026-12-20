@@ -13575,8 +13575,8 @@ wnStart()
     if(e.source!==frame.contentWindow||e.data?.type!=='svguest-wb-import')return;
     try{
       if(typeof e.data.svg!=='string'||!root)throw Error('Invalid WB SVG or no open figure');if(sciUpdateTarget&&sciUpdateTarget.kind!=='wb')throw Error('当前准备更新的是实验矩阵图组，不允许在此时导入 WB');
-      // Append, never replace an earlier WB group in the current Figure.
-      const target=sciUpdateTarget?.kind==='wb'?sciTakeUpdateTarget('wb'):null;if(target&&!confirm('确认使用当前 WB 排版替换选中图组？原组内部编辑将被覆盖。'))throw Error('用户取消替换');const placed=doImport(e.data.svg,'WB figure','wb',target);if(target)sciUpdateTarget=null;
+      // Append by default; only a previously armed matching WB target may be replaced.
+      const target=sciUpdateTarget?.kind==='wb'?sciTakeUpdateTarget('wb'):null;if(target&&!confirm('确认使用当前 WB 排版替换选中图组？原组内部编辑将被覆盖。'))throw Error('用户取消替换');const placed=doImport(e.data.svg,'WB figure','wb',target);if(target){sciUpdateTarget?.observer.disconnect();sciUpdateTarget=null;}
       const referenced=new Set([...placed.querySelectorAll('image[data-sci-source]')].map(e=>e.getAttribute('data-sci-source')));for(const src of Array.isArray(e.data.sources)?e.data.sources:[]){if(typeof src.id==='string'&&src.id.startsWith('wb-')&&referenced.has(src.id)&&src.file instanceof File)sciOriginals.set(src.id,src.file)}
       e.source.postMessage({type:'svguest-wb-imported',ok:true},'*');
       closeWB();
