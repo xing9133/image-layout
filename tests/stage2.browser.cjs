@@ -38,6 +38,19 @@ assert.equal(await page.locator('[data-sci-workspace][data-sci-group-id]').count
 await page.locator('#assayMatrixClose').click();
 const beforeUpdate=await page.locator('[data-sci-workspace="matrix"][data-sci-group-id]').first().evaluate(g=>{
  const r=g.getBoundingClientRect();return {id:g.getAttribute('data-sci-group-id'),rect:{x:r.x,y:r.y,w:r.width,h:r.height}}});
+// Closing the source workspace must disarm pending replacement.
+page.once('dialog',d=>d.accept());
+await page.locator('[data-a="sciPrepareGroupUpdate"]').evaluate(e=>e.click());
+await page.locator('#assayMatrixDialog').waitFor({state:'visible'});
+await page.locator('#assayMatrixClose').click();
+assert.equal(await page.locator('[data-sci-workspace="matrix"][data-sci-revision="1"]').count(),1);
+// The explicit cancel command must also leave the existing group unchanged.
+page.once('dialog',d=>d.accept());
+await page.locator('[data-a="sciPrepareGroupUpdate"]').evaluate(e=>e.click());
+await page.locator('#assayMatrixDialog').waitFor({state:'visible'});
+await page.locator('[data-a="sciCancelGroupUpdate"]').evaluate(e=>e.click());
+await page.locator('#assayMatrixClose').click();
+assert.equal(await page.locator('[data-sci-workspace="matrix"][data-sci-revision="1"]').count(),1);
 page.once('dialog',d=>d.accept());
 await page.locator('[data-a="sciPrepareGroupUpdate"]').evaluate(e=>e.click());
 await page.locator('#assayMatrixDialog').waitFor({state:'visible'});
