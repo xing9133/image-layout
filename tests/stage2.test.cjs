@@ -77,3 +77,18 @@ assert.equal(occupied.assignments.length,1);
 assert.equal(occupied.conflicts.length,1);
 assert(!html.includes("cells[k]=list[0].id;assigned++"),'legacy direct mutation without preview must be removed');
 console.log('PASS safe non-overwriting filename preview, folder input and collision handling');
+
+
+// Local matrix layout presets must only store layout, never sample identity or source bytes.
+assert(html.includes('id="layoutPreset"')&&html.includes('id="presetApply"'));
+const presetStart=html.indexOf('function presetValid(');
+const presetEnd=html.indexOf('function storedPresets(',presetStart);
+assert(presetStart>0&&presetEnd>presetStart);
+const presetValid=vm.runInNewContext('function validLabels(r,c){return r.length>0&&c.length>0&&r.length<=12&&c.length<=12&&r.length*c.length<=96&&new Set(r).size===r.length&&new Set(c).size===c.length}\n'+html.slice(presetStart,presetEnd)+'\npresetValid');
+const preset={name:'IF DAPI IBA1',template:'if',rows:['Control','OGD/R'],cols:['DAPI','IBA1'],width:180,gap:2,ratio:1};
+assert(presetValid(preset));
+assert(!presetValid({...preset,rows:['Control','Control']}));
+assert(!presetValid({...preset,width:1000}));
+assert(!presetValid({...preset,cols:Array(13).fill('x')}));
+assert(html.includes('if(hasMatrixAssignments())return stat('),'existing assigned sample identities cannot be overwritten via presets');
+console.log('PASS user-defined local layout presets validate geometry and guard occupied matrices');
