@@ -125,6 +125,10 @@ const fs=require('node:fs/promises'),assert=require('node:assert/strict'),{creat
  const afterStretch=await page.evaluate(()=>sel.map(e=>bbox(e)));
  assert.ok(afterStretch.every((b,j)=>Math.abs(b.w/beforeStretch[j].w-1.5)<.04&&Math.abs(b.h/beforeStretch[j].h-1.2)<.04),'Shift corner drag must independently scale both axes');
  console.log('PASS Shift independent-axis multi-object scaling');
+ const plain=await page.evaluate(ids=>{const objects=ids.map(id=>byId(id));const bounds=objects.map(e=>e.getBoundingClientRect());ctx=root;setSel([]);return {left:Math.min(...bounds.map(b=>b.left))-15,top:Math.min(...bounds.map(b=>b.top))-15,right:Math.max(...bounds.map(b=>b.right))+15,bottom:Math.max(...bounds.map(b=>b.bottom))+15}},ids);
+ await page.mouse.move(plain.left,plain.top);await page.mouse.down();await page.mouse.move(plain.right,plain.bottom,{steps:12});await page.mouse.up();
+ assert.ok(await page.evaluate(ids=>ids.every(id=>sel.some(e=>e.id===id)),ids),'ordinary marquee must select both objects');
+ console.log('PASS ordinary mouse marquee selection');
  }
  await page.evaluate(ids=>{ids.forEach(id=>byId(id).remove());ctx=root;setSel([root.querySelector('image[data-sci-source]')])},selectionPoints.map(p=>p.id));
  console.log('PASS Ctrl click additive selection and toggle');
