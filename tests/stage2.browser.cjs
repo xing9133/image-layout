@@ -38,7 +38,14 @@ const afterUpdate=await page.locator('[data-sci-workspace="matrix"][data-sci-rev
 assert.equal(afterUpdate.id,beforeUpdate.id,'explicit replacement must preserve stable group ID');
 assert.equal(await page.locator('[data-sci-workspace="matrix"]').count(),groupCountBefore,'replacement must not append an extra group');
 for(const coord of ['x','y','w','h'])assert(Math.abs(afterUpdate.rect[coord]-beforeUpdate.rect[coord])<1.5,'replacement must preserve bbox '+coord);
-console.log('PASS explicit in-place matrix replacement retained identity, group count and geometry');
+const updatedId=afterUpdate.id;
+await page.locator('[data-a="undo"]').evaluate(e=>e.click());
+await page.waitForFunction(()=>document.querySelector('[data-sci-workspace="matrix"][data-sci-revision="1"]'));
+assert.equal(await page.locator('[data-sci-workspace="matrix"]').count(),groupCountBefore,'undo must restore exactly one original group');
+assert.equal(await page.locator('[data-sci-workspace="matrix"][data-sci-revision="1"]').getAttribute('data-sci-group-id'),updatedId);
+await page.locator('[data-a="redo"]').evaluate(e=>e.click());
+await page.waitForFunction(()=>document.querySelector('[data-sci-workspace="matrix"][data-sci-revision="2"]'));
+console.log('PASS explicit in-place matrix replacement, stable identity, geometry and undo/redo');
 
 const [fig]=await Promise.all([page.waitForEvent('download'),page.locator('[data-a="sciSaveProject"]').evaluate(e=>e.click())]);const figure=JSON.parse(await fs.readFile(await fig.path(),'utf8'));assert.equal(figure.sources.filter(s=>s.id.startsWith('matrix-')).length,4);assert(figure.svg.includes('data-sci-group-id=')&&figure.svg.includes('data-sci-revision='),'Figure project must retain workspace group identity metadata');assert.equal(figure.untrackedImageCount,0);assert.deepEqual(errors,[]);
 console.log('PASS Stage 2 embedded matrix editable import and source linkage');
