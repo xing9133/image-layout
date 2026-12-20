@@ -13593,7 +13593,8 @@ wnStart()
   let matrixDrag=null,matrixRestore=null;
   function clampMatrix(){if(!matrixDialog.open)return;const r=matrixDialog.getBoundingClientRect();matrixDialog.style.left=Math.max(0,Math.min(r.left,innerWidth-r.width))+'px';matrixDialog.style.top=Math.max(0,Math.min(r.top,innerHeight-r.height))+'px'}
   A.assayMatrix=()=>{if(!matrixFrame.getAttribute('src'))matrixFrame.src='matrix.html';if(!matrixDialog.open)matrixDialog.show();clampMatrix();matrixHead.focus()};
-  $('assayMatrixClose').onclick=()=>{if(sciUpdateTarget?.kind==='matrix')sciCancelPendingUpdate(true);matrixDialog.close()};matrixDialog.addEventListener('close',()=>{if(sciUpdateTarget?.kind==='matrix')sciCancelPendingUpdate(true)});
+  $('assayMatrixClose').onclick=()=>{if(sciUpdateTarget?.kind==='matrix')sciCancelPendingUpdate(true);matrixDialog.close()};// The 'close' event is asynchronous and can fire after a new edit session starts; use synchronous Escape 'cancel' instead.
+  matrixDialog.addEventListener('cancel',()=>{if(sciUpdateTarget?.kind==='matrix')sciCancelPendingUpdate(true)});
   $('assayMatrixMin').onclick=()=>{matrixDialog.close();msg('实验矩阵已最小化；点击工具栏实验矩阵恢复 / Matrix minimized')};
   $('assayMatrixMax').onclick=()=>{if(matrixRestore){Object.assign(matrixDialog.style,matrixRestore);matrixRestore=null;matrixDialog.style.resize='both'}else{matrixRestore=Object.fromEntries(['left','top','width','height'].map(k=>[k,matrixDialog.style[k]]));Object.assign(matrixDialog.style,{left:'6px',top:'6px',width:'calc(100vw - 12px)',height:'calc(100vh - 12px)',resize:'none'})}clampMatrix()};
   matrixHead.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button')||matrixRestore)return;const r=matrixDialog.getBoundingClientRect();matrixDrag={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top};matrixHead.setPointerCapture(e.pointerId);e.preventDefault()});
