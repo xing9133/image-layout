@@ -61,6 +61,20 @@ const fs=require('node:fs/promises'),assert=require('node:assert/strict'),{creat
  await page.keyboard.down('Control');await page.mouse.click(selectionPoints[1].x,selectionPoints[1].y);await page.keyboard.up('Control');
  assert.deepEqual(await page.evaluate(()=>sel.map(e=>e.id)),[selectionPoints[0].id]);
  await page.keyboard.down('Control');await page.mouse.click(selectionPoints[1].x,selectionPoints[1].y);await page.keyboard.up('Control');
+ {
+ await page.keyboard.press('Control+t');
+ const handle=await page.locator('#mHud [data-h="se"]').boundingBox();
+ assert.ok(handle,'multi-selection must expose southeast transform handle');
+ const beforeDrag=await page.evaluate(()=>sel.map(e=>bbox(e)));
+ const anchor=await page.locator('#mHud [data-h="nw"]').boundingBox();
+ assert.ok(anchor);
+ const hx=handle.x+handle.width/2,hy=handle.y+handle.height/2,ax=anchor.x+anchor.width/2,ay=anchor.y+anchor.height/2;
+ await page.mouse.move(hx,hy);await page.mouse.down();await page.mouse.move(ax+(hx-ax)*1.15,ay+(hy-ay)*1.15,{steps:8});await page.mouse.up();
+ const afterDrag=await page.evaluate(()=>sel.map(e=>bbox(e)));
+ assert.equal(afterDrag.length,2);
+ assert.ok(afterDrag.every((v,j)=>Math.abs(v.w/beforeDrag[j].w-1.15)<.04&&Math.abs(v.h/beforeDrag[j].h-1.15)<.04),'corner drag must scale both objects proportionally');
+ console.log('PASS Ctrl+T and real pointer corner drag proportional scaling');
+ }
  const transformTest=await page.evaluate(()=>{const before=sel.map(e=>bbox(e)),b=sb;applyM(about(S(1.2),b.x,b.y));const scaled=sel.map(e=>bbox(e));applyM(T(12,8));const moved=sel.map(e=>bbox(e));return {count:sel.length,uniform:scaled.every((v,j)=>Math.abs(v.w/before[j].w-1.2)<.001&&Math.abs(v.h/before[j].h-1.2)<.001),spacing:Math.abs((scaled[1].x-scaled[0].x)/(before[1].x-before[0].x)-1.2)<.001,move:moved.every((v,j)=>Math.abs(v.x-scaled[j].x-12)<.001&&Math.abs(v.y-scaled[j].y-8)<.001)}});
  assert.deepEqual(transformTest,{count:2,uniform:true,spacing:true,move:true});
  console.log('PASS multi-object uniform scale, relative spacing and translation');
