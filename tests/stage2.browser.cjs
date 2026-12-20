@@ -18,6 +18,13 @@ console.log('PASS Stage 2 matrix allocation, scale bars, SVG and project origina
 await page.goto(url+'/app.html');assert.equal(await page.locator('#mWn[open]').count(),0);await page.locator('[data-a="assayMatrix"]').evaluate(e=>e.click());
 const frame=page.frameLocator('#assayMatrixFrame');await frame.locator('#load').setInputFiles({name:'test.json',mimeType:'application/json',buffer:buf});await frame.locator('#preview image').first().waitFor({state:'attached'});await frame.locator('#export').click();await page.waitForFunction(()=>document.querySelectorAll('image[data-sci-source^="matrix-"]').length>=4&&!document.querySelector('#assayMatrixDialog').open);
 const identities=await page.locator('[data-sci-workspace][data-sci-group-id][data-sci-revision="1"]').evaluateAll(els=>els.map(e=>({workspace:e.getAttribute('data-sci-workspace'),id:e.getAttribute('data-sci-group-id')})));assert(identities.some(e=>e.workspace==='matrix'&&e.id),'imported assay matrix must carry persistent group identity');assert.equal(new Set(identities.map(e=>e.id)).size,identities.length,'workspace IDs must be unique');
+const groupCountBefore=await page.locator('[data-sci-workspace][data-sci-group-id]').count();
+page.once('dialog',d=>d.accept());
+await page.locator('[data-a="sciReopenWorkspace"]').evaluate(e=>e.click());
+await page.locator('#assayMatrixDialog').waitFor({state:'visible'});
+assert.equal(await page.locator('[data-sci-workspace][data-sci-group-id]').count(),groupCountBefore,'opening source workspace must not change existing groups');
+await page.locator('#assayMatrixClose').click();
+
 const [fig]=await Promise.all([page.waitForEvent('download'),page.locator('[data-a="sciSaveProject"]').evaluate(e=>e.click())]);const figure=JSON.parse(await fs.readFile(await fig.path(),'utf8'));assert.equal(figure.sources.filter(s=>s.id.startsWith('matrix-')).length,4);assert(figure.svg.includes('data-sci-group-id=')&&figure.svg.includes('data-sci-revision='),'Figure project must retain workspace group identity metadata');assert.equal(figure.untrackedImageCount,0);assert.deepEqual(errors,[]);
 console.log('PASS Stage 2 embedded matrix editable import and source linkage');
 
