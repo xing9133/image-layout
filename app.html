@@ -2818,7 +2818,7 @@ function doImport(txt,nm,workspace=false,replaceTarget=null){const r=document.ad
     g.setAttribute('data-sci-workspace',workspace);
     if(replaceTarget){
       try{
-        if(!root.contains(replaceTarget)||replaceTarget.getAttribute('data-sci-workspace')!==workspace)throw Error('原图组已变化或来源不匹配');
+        if(!root.contains(replaceTarget)||replaceTarget.getAttribute('data-sci-workspace')!==workspace)throw Error('原图组已变化或来源不匹配');const local=lm(replaceTarget),parentMatrix=ctm(p);if(Math.abs(local.b)>1e-7||Math.abs(local.c)>1e-7||Math.abs(parentMatrix.b)>1e-7||Math.abs(parentMatrix.c)>1e-7)throw Error('原图组或父图层有旋转/倾斜，不能安全保留几何；请改用新增图组');
         const oldBox=bbox(replaceTarget),newBox=bbox(g);
         if(!oldBox||!newBox||Math.min(oldBox.w,oldBox.h,newBox.w,newBox.h)<=0)throw Error('原图组边界无法计算');
         const sx=oldBox.w/newBox.w,sy=oldBox.h/newBox.h;
