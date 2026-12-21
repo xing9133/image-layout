@@ -86,6 +86,16 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
   await page.keyboard.press('Control+Shift+z');const redone=await geom();assert(Math.abs(redone[1].x-redone[0].x-redone[0].w-2)<.025);
   await page.keyboard.press('Control+z');await page.keyboard.press('Escape');
   pass('Main-canvas exact 2 mm horizontal spacing, source preservation, undo and redo');
+  for(const [action,axis,size] of [['fgGapH','x','w'],['fgGapV','y','h']]){
+    await page.evaluate(ids=>{ctx=root;setSel(ids.map(byId));view.focus()},[D,F]);
+    const before=await geom();await page.locator('[data-a="'+action+'"]').evaluate(e=>e.click());
+    const after=await geom(),sorted=after.slice().sort((a,b)=>a[axis]-b[axis]);
+    assert(Math.abs(sorted[1][axis]-sorted[0][axis]-sorted[0][size]-2)<.025);
+    for(let i=0;i<2;i++){assert.deepEqual(after[i].clips,before[i].clips);assert.deepEqual(after[i].sources,before[i].sources);for(const k of ['w','h'])assert(Math.abs(after[i][k]-before[i][k])<.025)}
+    await page.evaluate(()=>view.focus());await page.keyboard.press('Control+z');const back=await geom();for(let i=0;i<2;i++)for(const k of ['x','y','w','h'])assert(Math.abs(back[i][k]-before[i][k])<.025);
+  }
+  pass('Quick horizontal and vertical 2 mm panel spacing, source preservation and undo');
+
   await page.evaluate(ids=>{ctx=root;setSel(ids.map(byId));view.focus()},[D,F]);
   const preScale=await geom();
   await page.keyboard.press('Control+t');
