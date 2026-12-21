@@ -11242,7 +11242,7 @@ const asQ=()=>{clearTimeout(asT);asT=setTimeout(()=>(window.requestIdleCallback|
 function rlPut(m){const kp=[],dr=[];let b=0;for(const x of[m,...rlR().filter(x=>x.id!==m.id)])x.id===DI||kp.length<10&&b+(x.b||0)<=2e8?(kp.push(x),b+=x.b||0):dr.push(x);RL=kp;rlS();dr.length&&rdb('readwrite',s=>dr.forEach(x=>s.delete(x.id)))}
 function asNow(f,raw){clearTimeout(asT);asT=0;if(pdfLink?.workspace)return;const b=asOk&&opts.auto;if(!root||!b&&!FDh)return;if(ed||D||G||cpS||CR||AD)return asT=setTimeout(()=>asNow(f,raw),1e3);if(!f&&asV===dv||!f&&!DI&&!undos.length)return;
   const t0=performance.now(),txt=svgRaw(),m={id:DI||(DI='d'+Date.now().toString(36)),n:name,t:Date.now(),s:txt.length,e:nOb(),u:dirty},r={id:m.id,g:gl.map(x=>({...x})),v:vwGet(),h:typeof FileSystemHandle!='undefined'&&fh||null};asMs=performance.now()-t0;asV=dv;fdW(m,txt);if(!b)return;asP++;const n=++asN,
-    lu=()=>rlPut(m),go=async()=>{try{if(n<asN)return;r.z=raw?txt:await gz(txt);if(n<asN)return;m.b=r.z.byteLength??r.z.length*2;raw&&lu();(await rdb('readwrite',s=>s.put(r))||(r.h=null,await rdb('readwrite',s=>s.put(r))))&&!raw&&lu()}finally{asP--}};
+    lu=()=>rlPut(m),go=async()=>{try{if(n<asN)return;r.z=raw?txt:await gz(txt);if(n<asN)return;m.b=r.z.byteLength??r.z.length*2;const saved=await rdb('readwrite',s=>s.put(r))||(r.h=null,await rdb('readwrite',s=>s.put(r)));if(saved)lu();else if(n===asN){asV=-1;msg('Auto-save failed. Save a project file to protect your work.')}}finally{asP--}};
   raw?go():rdQ=rdQ.then(go)}
 async function rdOpen(id){if(id===DI)return msg('That file is already open');const ot=TABS.findIndex((t,i)=>i!==TI&&t.DI===id);if(ot>=0)return tabGo(ot);RL=rlR();const m=RL.find(x=>x.id===id),r=m&&await rdb('readonly',s=>s.get(id));
   if(!r){RL=RL.filter(x=>x.id!==id);rlS();return msg('That copy is no longer kept in this browser')}if(!tabFresh())return;
@@ -11273,7 +11273,7 @@ async function kpShow(){const K=$('mKept');RL=rlR();K.open||(K.showModal(),K.foc
 async function kpSave(c){const u=new Set,fs=[];msg('Collecting the copies…');
   if(c)for(const m of CL){const x=CH&&CH.id===m.id?CH:CC.get(m.id)||await cdb('readonly',s=>s.get(m.id));if(!x)continue;const d=kpNm(u,x.t,'')+'/';x.svgs?.forEach((s,i)=>s&&fs.push({n:d+`figure-${i+1}.svg`,d:s}));fs.push({n:d+'chat.html',d:chPage(x)})}
   else{asNow();await rdQ;for(const m of rlR()){const r=await rdb('readonly',s=>s.get(m.id));if(r)try{fs.push({n:kpNm(u,m.n.replace(/\.svg$/i,'').replace(/(_\d{6}){1,2}$/,'')+'_'+stamp(m.t),'.svg'),d:await ungz(r.z)})}catch(_){}}}
-  if(!fs.length)return msg('Nothing to save');const n=`svguest_${c?'chats':'recent'}_${stamp()}.zip`;dl(zipB(fs),n);msg(`Saved ${c?kpN(CL.length,'chat'):kpN(fs.length,'file')} to ${n}, in your downloads`)}
+  if(!fs.length)return msg('Nothing to save');const n=`image-layout_${c?'chats':'recent'}_${stamp()}.zip`;dl(zipB(fs),n);msg(`Saved ${c?kpN(CL.length,'chat'):kpN(fs.length,'file')} to ${n}, in your downloads`)}
 $('mKept').addEventListener('click',e=>{if(e.target===$('mKept'))return $('mKept').close();const k=e.target.closest('[data-k]')?.dataset.k;k&&({ds:()=>kpSave(0),cs:()=>kpSave(1),ls:()=>lbExp(),dc:()=>rdClr().then(kpShow),cc:()=>chAll().then(kpShow)})[k]()});
 // ══ 42 Auto-save to a folder ════
 // FD is the writable handle, FDh the stored one; files are named with the entry's creation stamp, never overwritten.
