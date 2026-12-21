@@ -13563,6 +13563,7 @@ view.addEventListener('pointerdown',e=>{if(canvasPointer!==null)return;down(e);i
 addEventListener('pointermove',e=>{if(canvasPointer===null||canvasPointer===e.pointerId)move(e)});
 const canvasEnd=e=>{if(canvasPointer!==e.pointerId)return;canvasPointer=null;up(e);hud()};
 addEventListener('pointerup',canvasEnd);addEventListener('pointercancel',canvasEnd);view.addEventListener('lostpointercapture',canvasEnd);
+addEventListener('blur',()=>{space=false;if(canvasPointer!==null){const id=canvasPointer;canvasEnd({pointerId:id});if(view.hasPointerCapture(id))view.releasePointerCapture(id)}});
 view.addEventListener('mousedown',e=>e.target.closest('.ed,#mQ')||e.preventDefault());
 view.addEventListener('dblclick',dbl);view.addEventListener('contextmenu',e=>e.target.closest('.ed')||cmenu(e));view.addEventListener('pointerleave',()=>{mouse=null;hov&&(hov=null,hud());rulers()});
 view.addEventListener('wheel',e=>{e.preventDefault();if(!root)return;const m=e.deltaMode?16:1;let dx=e.deltaX*m,dy=e.deltaY*m;
@@ -13570,7 +13571,7 @@ view.addEventListener('wheel',e=>{e.preventDefault();if(!root)return;const m=e.d
   if(e.shiftKey&&!dx)[dx,dy]=[dy,0];tx-=dx;ty-=dy;place()},{passive:false});
 for(const h of[1,0]){const b=$(h?'mSx':'mSy');b.onpointerdown=e=>{e.stopPropagation();if(e.button)return;const g=sbg(h),R=sbR[+!h]=g.R,r=b.getBoundingClientRect(),L=h?r.width:r.height,t=max(32,g.s*L),
     c=e=>h?e.clientX-r.left:e.clientY-r.top,d=c(e)-(g.o-R[0])/(R[1]-R[0]-g.W)*(L-t),f=d>=0&&d<=t?d:t/2,go=e=>{const v=R[0]+min(1,max(0,(c(e)-f)/(L-t)))*(R[1]-R[0]-g.W);h?tx=-v:ty=-v;place()};
-  b.setPointerCapture(e.pointerId);b.classList.add('on');go(e);b.onpointermove=go;b.onpointerup=b.onpointercancel=()=>{sbR[+!h]=null;b.classList.remove('on');b.onpointermove=b.onpointerup=b.onpointercancel=null;bars()}}}
+  b.setPointerCapture(e.pointerId);b.classList.add('on');go(e);b.onpointermove=go;b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{sbR[+!h]=null;b.classList.remove('on');b.onpointermove=b.onpointerup=b.onpointercancel=b.onlostpointercapture=null;bars()}}}
 addEventListener('resize',place);
 addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',async e=>{e.preventDefault();if(lbDrop(e))return;const fs=[...e.dataTransfer.files];if(fs.length&&fs.every(g=>/\.emf$/i.test(g.name))){const imported=[];for(const emf of fs){const g=await readFile(emf,true);if(g)imported.push(g)}if(imported.length>1)setSel(imported,1);return}const f=fs[0],r=view.getBoundingClientRect();
