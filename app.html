@@ -8373,17 +8373,18 @@ function down(e){if(!root||e.target.closest('.ed'))return;finish(true);document.
   if(h==='pb'){D={t:seg(sel[0])?.e?'elb':'bend',e:sel[0],p};return cap()}
   if(h==='rad'){const e=sel[0];D={t:'rad',p,e,r0:rgeo(e)[4],q0:ctm(e).inverse().transformPoint(u)};return cap()}
   if(/^a\d+$/.test(h)){const m=pmodel(ped),an=m&&anchorsOf(m)[+h.slice(1)];if(!an)return;D={t:'anc',p,u,e:ped,m,A:an};return cap()}
-  if(h==='mv'&&!(cmd(e)||e.shiftKey)){const t0=hit(e),lb=stLb(t0),t=lb?fgT(lb)[0]:t0,g=t&&grab(t,0);D={t:'move',p,u,el:g&&g[0],c:g&&g[1],was:!!g&&sel.some(s=>s.contains(t)),pre:sel[0],lb};return cap()}
-  if(h&&h!=='mv'&&sb){D={t:h==='rot'?'rot':'sc',h,p,u,b:sb};return cap()}
+  if(h==='mv'&&!(cmd(e)||e.shiftKey)&&!(sel.length===1&&fgK(sel[0])==='bar')){const t0=hit(e),lb=stLb(t0),t=lb?fgT(lb)[0]:t0,g=t&&grab(t,0);D={t:'move',p,u,el:g&&g[0],c:g&&g[1],was:!!g&&sel.some(s=>s.contains(t)),pre:sel[0],lb};return cap()}
+  if(h&&sb&&!cmd(e)&&!e.shiftKey&&sel.length===1&&fgK(sel[0])==='bar'){const el=sel[0];D={t:'move',p,u,el,c:el.parentNode,was:true,pre:el};return cap()}
+  if(h&&h!=='mv'&&sb&&!cmd(e)){D={t:h==='rot'?'rot':'sc',h,p,u,b:sb};return cap()}
   if(tool==='text'){const t=hit(e),tt=t&&t.closest('text');if(tt){ctx=tt.parentNode;setSel([tt]);edit(tt,t,undefined,0,e)}else if(t&&t.hasAttribute('data-sg-shape')&&stCan(t))stText(t,e);else newText(u);return}
   if(tool!=='sel'){const ln=LNT.test(tool),T=ln&&!e.shiftKey?snapT():undefined,[s,,o]=ln?e.shiftKey?[u,0,null]:lsn(u,e,T):gsn(u,e),q=e.shiftKey?p:toS(s);D={t:tool,p:q,u:toU(q),os:T,sp:o||null,sp0:ln&&o||null};return cap()}
   const t0=hit(e),w=cmd(e),lb=w||e.shiftKey?null:stLb(t0),t=lb?fgT(lb)[0]:t0;
-  const bg=t&&!e.shiftKey&&bd(t);if(!t||e.shiftKey||bg){D={t:'band',p,u,add:e.shiftKey,h:t,w,tch:e.altKey!==opts.touch,bg:bg&&t};return cap()}
+  const bg=t&&!e.shiftKey&&bd(t);if(!t||e.shiftKey||w||bg){D={t:'band',p,u,add:e.shiftKey||w,h:t,w,tch:e.altKey!==opts.touch,bg:!w&&bg&&t};return cap()}
   const[ob,c]=grab(t,w),was=sel.some(s=>s.contains(t)),pre=sel[0];if(!was){ctx=c;setSel([ob])}D={t:'move',p,u,el:ob,c,was,pre,lb};cap()}
 function move(e){if(!root)return;const p=vp(e),u=toU(p);mouse=p;p[0]>=0&&p[1]>=0&&p[0]<=view.clientWidth&&p[1]<=view.clientHeight&&(p[0]>view.clientWidth-28||p[1]>view.clientHeight-28)&&sbWake();posT(`${((u.x-vb.x)*U).toFixed(1)}, ${((u.y-vb.y)*U).toFixed(1)} mm`);if(!D){hoverAt(e);return rulers()}D.t!=='pan'&&(edgeE=e,edgeR||(edgeR=requestAnimationFrame(edgeTick)));
   let dx=p[0]-D.p[0],dy=p[1]-D.p[1];
   if(D.t==='pan'){tx=D.tx+dx;ty=D.ty+dy;return place()}
-  if(!D.on){if(hypot(dx,dy)<3)return;D.on=1;D.t==='move'&&snapSet();/^(move|sc|rot)$/.test(D.t)&&(lkPre(),fgPre(),ghostOn())}
+  if(!D.on){if(hypot(dx,dy)<(D.t==='sc'?0.5:3))return;D.on=1;D.t==='move'&&snapSet();/^(move|sc|rot)$/.test(D.t)&&(lkPre(),fgPre(),ghostOn())}
   if(D.t==='anc'){const M=ctm(D.e),P=M.inverse(),an=D.m.o[D.A[0]].p,A0=M.transformPoint({x:an.at(-2),y:an.at(-1)}),[sn,g]=e.shiftKey?[0,0]:gsn({x:A0.x+u.x-D.u.x,y:A0.y+u.y-D.u.y},e),a=P.transformPoint(D.u),c=P.transformPoint(sn?{x:D.u.x+sn.x-A0.x,y:D.u.y+sn.y-A0.y}:u);D.g=g;let ux=c.x-a.x,uy=c.y-a.y;e.shiftKey&&([ux,uy]=q45(ux,uy));
     const o=D.m.o.map(s=>({c:s.c,p:s.p.slice()}));moveA(o,D.A,ux,uy);D.m.poly||D.e.localName==='path'||(ped=D.e=toPath(D.e));pwrite(D.e,D.m,o);
     const q=ctm(D.e).transformPoint({x:o[D.A[0]].p.at(-2),y:o[D.A[0]].p.at(-1)});msg(`Point at ${((q.x-vb.x)*U).toFixed(2)}, ${((q.y-vb.y)*U).toFixed(2)} mm`);return hud()}
@@ -8404,7 +8405,7 @@ function move(e){if(!root)return;const p=vp(e),u=toU(p);mouse=p;p[0]>=0&&p[1]>=0
   if(D.t==='move'){let h=1,v=1;if(e.shiftKey){let a;[dx,dy,a]=q45(dx,dy);a%2?h=v=0:a%4?h=0:v=0}let x=dx/(Z*k),y=dy/(Z*k);D.g=0;
     if(!cmd(e)){const s=(p,w,a)=>{let d=5/(Z*k),r=null;for(const q of a)for(const o of[0,w/2,w]){const f=q-p-o;abs(f)<abs(d)&&(d=f,r=q)}return r==null?[0,r]:[d,r]},[fx,gx]=h?s(b0.x+x,b0.w,D.sn[0]):[0],[fy,gy]=v?s(b0.y+y,b0.h,D.sn[1]):[0];x+=fx;y+=fy;D.g=[gx,gy]}M=T(x,y)}
   else if(D.t==='sc'){const w=D.h.includes('w'),n=D.h.includes('n'),ex=/[ew]/.test(D.h),ey=/[ns]/.test(D.h),ax=w?b.x+b.w:b.x,ay=n?b.y+b.h:b.y,vx=ex?(w?b.x:b.x+b.w)-ax:0,vy=ey?(n?b.y:b.y+b.h)-ay:0;if(!(vx||vy))return;
-    let sx=vx?(u.x-ax)/vx:1,sy=vy?(u.y-ay)/vy:1;if(ex&&ey&&!e.shiftKey)sx=sy=((u.x-ax)*vx+(u.y-ay)*vy)/(vx*vx+vy*vy);
+    const dx=u.x-D.u.x,dy=u.y-D.u.y;let sx=vx?1+dx/vx:1,sy=vy?1+dy/vy:1;if(ex&&ey&&!e.shiftKey)sx=sy=1+(dx*vx+dy*vy)/(vx*vx+vy*vy);
     M=about(S(sx||1e-3,sy||1e-3),ax,ay)}
   else if(D.t==='rot'){const cx=b.x+b.w/2,cy=b.y+b.h/2;let a=(atan2(u.y-cy,u.x-cx)-atan2(D.u.y-cy,D.u.x-cx))*180/PI;if(e.shiftKey)a=round(a/15)*15;M=about(Rot(a),cx,cy)}
   else{e.shiftKey&&/^(line|arrow|inhibit|brace)$/.test(D.t)&&([dx,dy]=q45(dx,dy));
@@ -9307,19 +9308,21 @@ const fgGo=(f,all)=>{const D=FGD[fgK(f)],ts=fgT(f);if(!D||!ts.length||ts.some(t=
   const ch=all||!fgEq(D.sig(f,ts,b),f.getAttribute(FGA));ch?D.place(f,ts,b):D.read&&D.read(f,ts,b);f.hasAttribute(FGF)&&sa(f,FGA,D.sig(f,ts,b));FG.st.delete(f);return ch};
 // While a move, scale or rotate drag runs, linked objects follow as connectors do: fgPre (before the ghost takes the selection) notes the links whose targets move, with every
 // attribute of them, fgPv re-places them each frame with the moving objects' transforms set as the drop will set them (and put back at once), quietly, and fgRs, from ghostOff,
-// restores what was noted before the real commit, which then fits them as before. Insets are left out: they change with the zoom box's region, read only at the drop.
+// restores what was noted before the real commit, which then fits them as before. Insets use isolated overlay clip paths; dependent lines and frames use preview geometry.
 const fgPre=()=>{FG.dk=null;const L=fgAll(),gf=$('mGF');if(!L.length)return;for(const a of[...gf.attributes])a.name!=='id'&&gf.removeAttribute(a.name);for(const a of ghost.attributes)a.name!=='id'&&gf.setAttribute(a.name,a.value);const up=t=>sel.find(x=>x===t||x.contains(t)),on=new Set,E=new Set,o=[];
-    for(const f of L){if(!root.contains(f)||fgK(f)==='inset'||up(f))continue;const ts=fgT(f);if(!ts.length||ts.some(t=>!t))continue;let m=0;for(const t of ts){const e=up(t);e?(E.add(e),m=1):on.has(t)&&(m=1)}
+    for(const f of L){if(!root.contains(f)||up(f))continue;const ts=fgT(f);if(!ts.length||ts.some(t=>!t))continue;let m=0;for(const t of ts){const e=up(t);e?(E.add(e),m=1):on.has(t)&&(m=1)}
       m&&(on.add(f),o.push([f,[f,...f.querySelectorAll('*')].map(e=>[e,[...e.attributes].map(a=>[a.namespaceURI,a.name,a.value])])]))}
     o.length&&(FG.dk={L:o,E:[...E]})},
   fgPv=M=>FG.dk&&quiet(()=>{const T0=FG.dk.E.map(e=>[e,e.getAttribute('transform')]);FG.gh=1;
     try{for(const e of FG.dk.E){const P=ctm(e.parentNode);setT(e,P.inverse().multiply(M).multiply(P).multiply(lm(e)))}
-      for(const[f]of FG.dk.L){const D=FGD[fgK(f)],ts=fgT(f);if(!ts.length||ts.some(t=>!t))continue;const b=D.box?D.box(f,ts):fgBox(ts[0],f.parentNode);b&&D.place(f,ts,b)}}catch(_){}
+      for(const[f]of FG.dk.L){const D=FGD[fgK(f)],ts=fgT(f);if(!ts.length||ts.some(t=>!t))continue;const b=D.box?D.box(f,ts):fgBox(ts[0],f.parentNode);b&&fgK(f)!=='inset'&&D.place(f,ts,b)}}catch(_){}
     finally{FG.gh=0;FG.m='';for(const[e,v]of T0)v==null?e.removeAttribute('transform'):e.setAttribute('transform',v)}
     // the ghost covers the drawing, so copies of the followers are drawn above it, in their own parents' coordinates
-    const gf=$('mGF'),w=new Map;gf.replaceChildren();for(const[f]of FG.dk.L){const p=f.parentNode;let g=w.get(p);
+    const gf=$('mGF'),w=new Map,previewBoxes=new Map;gf.replaceChildren();for(const[f]of FG.dk.L){const p=f.parentNode;let g=w.get(p);
       if(!g){g=gf;for(const a of(q=>{const c=[];for(;q&&q!==root;q=q.parentNode)c.unshift(q);return c})(p)){const c=a.cloneNode(false);['id','clip-path','mask','filter'].forEach(x=>c.removeAttribute(x));g=g.appendChild(c)}w.set(p,g)}
-      const c=g.appendChild(f.cloneNode(true));for(const e of[c,...c.querySelectorAll('[id]')])e.removeAttribute('id')}}),
+      const c=g.appendChild(f.cloneNode(true));for(const e of[c,...c.querySelectorAll('[id]')])e.removeAttribute('id');
+      if(fgK(f)==='inset'){const r=fgT(f)[0],src=r&&fgT(r)[0],old=fgCk(f);if(!src||!old||!old.w){c.remove();continue}const selected=FG.dk.E.find(e=>e===r||e.contains(r)),sourceSelected=FG.dk.E.find(e=>e===src||e.contains(src));const rm=selected?M.multiply(ctm(r)):ctm(r),sm=sourceSelected?M.multiply(ctm(src)):ctm(src),v=n=>r[n].baseVal.value,b=pb([[v('x'),v('y')],[v('x')+v('width'),v('y')],[v('x'),v('y')+v('height')],[v('x')+v('width'),v('y')+v('height')]],sm.inverse().multiply(rm)),a=fgCR(src),x=max(a.x,b.x),y=max(a.y,b.y),w=min(a.x+a.w,b.x+b.w)-x,h=min(a.y+a.h,b.y+b.h)-y;if(!(w>0&&h>0)){c.remove();continue}const clip=mk('clipPath',{id:uid('preview-crop')},g);mk('rect',{x,y,width:w,height:h},clip);c.style.clipPath='';c.setAttribute('clip-path','url(#'+clip.id+')');const im=lm(f).multiply(T(old.x,old.y)).multiply(S(old.w/w)).multiply(T(-x,-y));fgTr(c,im);previewBoxes.set(f,{parent:f.parentNode,box:pb([[x,y],[x+w,y],[x,y+h],[x+w,y+h]],im)});previewBoxes.set(r,{parent:src.parentNode,box:pb([[x,y],[x+w,y],[x,y+h],[x+w,y+h]],ctm(src.parentNode).inverse().multiply(sm))})}else if(fgK(f)==='zline'){const ts=fgT(f),p=f.parentNode,get=t=>{const v=previewBoxes.get(t);if(!v)return fgBox(t,p);const b=v.box;return pb([[b.x,b.y],[b.x+b.w,b.y],[b.x,b.y+b.h],[b.x+b.w,b.y+b.h]],ctm(p).inverse().multiply(ctm(v.parent)))};const a=get(ts[0]),b=get(ts[1]);if(a&&b)FGD.zline.place(c,ts,{a,b})}
+    }}),
   fgRs=()=>{const k=FG.dk;FG.dk=null;k&&quiet(()=>{$('mGF').replaceChildren();for(const[,S]of k.L)for(const[e,A]of S){const n=new Set(A.map(a=>a[1]));for(const a of[...e.attributes])n.has(a.name)||e.removeAttributeNode(a);
     for(const[ns,nm,v]of A)e.getAttribute(nm)!==v&&e.setAttributeNS(ns,nm,v)}})};
 // fgSync(): in commit(), refits every link whose target changed

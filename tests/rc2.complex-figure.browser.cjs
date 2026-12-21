@@ -86,6 +86,19 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
   await page.keyboard.press('Control+Shift+z');const redone=await geom();assert(Math.abs(redone[1].x-redone[0].x-redone[0].w-2)<.025);
   await page.keyboard.press('Control+z');await page.keyboard.press('Escape');
   pass('Main-canvas exact 2 mm horizontal spacing, source preservation, undo and redo');
+  await page.evaluate(ids=>{ctx=root;setSel(ids.map(byId));view.focus()},[D,F]);
+  const preScale=await geom();
+  await page.keyboard.press('Control+t');
+  const handle=await page.locator('#mHud [data-h="se"]').boundingBox();assert(handle);
+  const span=await page.evaluate(()=>{const a=toS({x:sb.x,y:sb.y}),b=toS({x:sb.x+sb.w,y:sb.y+sb.h});return [b[0]-a[0],b[1]-a[1]]});
+  const hx=handle.x+handle.width/2,hy=handle.y+handle.height/2;
+  await page.mouse.move(hx,hy);await page.mouse.down();await page.mouse.move(hx+span[0]*.1,hy+span[1]*.1,{steps:12});await page.mouse.up();
+  const scaled=await geom();
+  for(let i=0;i<2;i++){assert(Math.abs(scaled[i].w/preScale[i].w-1.1)<.02);assert(Math.abs(scaled[i].h/preScale[i].h-1.1)<.02);assert.deepEqual(scaled[i].clips,preScale[i].clips);assert.deepEqual(scaled[i].sources,preScale[i].sources)}
+  await page.keyboard.press('Control+z');const unscaled=await geom();
+  for(let i=0;i<2;i++)for(const k of ['x','y','w','h'])assert(Math.abs(unscaled[i][k]-preScale[i][k])<.025);
+  await page.keyboard.press('Escape');
+  pass('Real brain fluorescence and flow panels: pointer proportional scaling, source preservation and undo');
 
   const project=await save(page,()=>page.locator('[data-a="sciSaveProject"]').first().evaluate(e=>e.click()),'Complex_Figure.figure.json'),doc=JSON.parse(project);
   assert.equal(doc.untrackedImageCount,0);for(const f of [wbFile,brain,ihc,flow,bar,...channels])assert(doc.sources.some(s=>s.sha256===sha(f.buffer)),f.name);

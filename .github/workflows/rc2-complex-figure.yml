@@ -1,7 +1,7 @@
 name: Complex scientific Figure demonstration
 on:
   push:
-    branches: [desktop-tauri]
+    branches: [desktop-tauri, feature/wb-preview-condition-edit]
     paths:
       - tests/rc2.complex-figure.browser.cjs
       - .github/workflows/rc2-complex-figure.yml
