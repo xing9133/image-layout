@@ -9422,7 +9422,14 @@ function fgAlign(c){const a=fgTg(),to=fgv('at');if(!a.length)return msg('Select 
 function fgQuickSize(horizontal,arrange=false){
   const a=sel.slice().filter(e=>!lkd(e)),items=a.map(e=>({e,b:bbox(e)}));if(items.length<2||items.some(i=>!i.b||!(i.b.w>0&&i.b.h>0)))return msg('Select two or more panels with nonzero dimensions');
   const k=horizontal?'w':'h',target=items[0].b[k];
-  fgDo(horizontal?'Match panel widths':'Match panel heights',()=>{for(const {e,b} of items.slice(1)){const f=target/b[k];if(Math.abs(f-1)>1e-8)applyM(about(S(f),b.x,b.y),[e])}if(arrange){const p=horizontal?'y':'x',w=horizontal?'h':'w',q=horizontal?'x':'y',ordered=items.slice().sort((i,j)=>i.b[p]-j.b[p]),anchor=ordered[0].b[q];let pos=ordered[0].b[p];for(const {e,b} of ordered){const f=target/b[k],dp=pos-b[p],dq=anchor-b[q];applyM(horizontal?T(dq,dp):T(dp,dq),[e]);pos+=b[w]*f+2/U}}});
+  fgDo(horizontal?'Match panel widths':'Match panel heights',()=>{
+    for(const {e,b} of items.slice(1)){
+      for(let j=0;j<5;j++){const now=bbox(e),f=target/now[k];if(Math.abs(now[k]-target)*U<.005)break;applyM(about(S(f),now.x,now.y),[e])}
+      const now=bbox(e);if(Math.abs(now[k]-target)*U>.025)throw Error('Panel bounds did not converge');
+      applyM(T(b.x-now.x,b.y-now.y),[e]);
+    }
+    if(arrange){const p=horizontal?'y':'x',w=horizontal?'h':'w',q=horizontal?'x':'y',ordered=items.slice().sort((i,j)=>i.b[p]-j.b[p]),anchor=ordered[0].b[q];let pos=ordered[0].b[p];for(const {e} of ordered){const b=bbox(e),dp=pos-b[p],dq=anchor-b[q];applyM(horizontal?T(dq,dp):T(dp,dq),[e]);pos+=b[w]+2/U}}
+  });
 }
 function fgQuickGap(horizontal){
   const a=fgTg().filter(e=>bbox(e));if(a.length<2)return msg('Select two or more panels');
