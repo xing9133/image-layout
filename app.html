@@ -8387,7 +8387,7 @@ function move(e){if(!root)return;const p=vp(e),u=toU(p);mouse=p;p[0]>=0&&p[1]>=0
   let dx=p[0]-D.p[0],dy=p[1]-D.p[1];
   if(D.t==='pan'){tx=D.tx+dx;ty=D.ty+dy;return place()}
   if(!D.on){if(hypot(dx,dy)<(D.t==='sc'?0.5:3))return;D.on=1;D.t==='move'&&snapSet();/^(move|sc|rot)$/.test(D.t)&&(lkPre(),fgPre(),ghostOn())}
-  if(D.t==='sig'){const q=D.m.transformPoint(u),a={...D.a},dx=q.x-D.q0.x,dy=q.y-D.q0.y,mn=fgL(D.e,1);if(D.h==='sigL')a.l=min(a.r-mn,a.l+dx);else if(D.h==='sigR')a.r=max(a.l+mn,a.r+dx);else a.y=min(a.b-mn,a.y+dy);fgSigSet(D.e,a);return hud()}
+  if(D.t==='sig'){const q=D.m.transformPoint(u),a={...D.a},dx=q.x-D.q0.x,dy=q.y-D.q0.y,mn=fgL(D.e,1);if(D.h==='sigL')a.l=min(a.r-mn,e.altKey?a.l+dx:fgSigSnap(D.e,a.l+dx,a.b));else if(D.h==='sigR')a.r=max(a.l+mn,e.altKey?a.r+dx:fgSigSnap(D.e,a.r+dx,a.b));else a.y=min(a.b-mn,a.y+dy);fgSigSet(D.e,a);return hud()}
   if(D.t==='anc'){const M=ctm(D.e),P=M.inverse(),an=D.m.o[D.A[0]].p,A0=M.transformPoint({x:an.at(-2),y:an.at(-1)}),[sn,g]=e.shiftKey?[0,0]:gsn({x:A0.x+u.x-D.u.x,y:A0.y+u.y-D.u.y},e),a=P.transformPoint(D.u),c=P.transformPoint(sn?{x:D.u.x+sn.x-A0.x,y:D.u.y+sn.y-A0.y}:u);D.g=g;let ux=c.x-a.x,uy=c.y-a.y;e.shiftKey&&([ux,uy]=q45(ux,uy));
     const o=D.m.o.map(s=>({c:s.c,p:s.p.slice()}));moveA(o,D.A,ux,uy);D.m.poly||D.e.localName==='path'||(ped=D.e=toPath(D.e));pwrite(D.e,D.m,o);
     const q=ctm(D.e).transformPoint({x:o[D.A[0]].p.at(-2),y:o[D.A[0]].p.at(-1)});msg(`Point at ${((q.x-vb.x)*U).toFixed(2)}, ${((q.y-vb.y)*U).toFixed(2)} mm`);return hud()}
@@ -12199,6 +12199,18 @@ KI.bkReset=KI.again;
 KI.bkDockAll=KI.bkFloat;
 // ══ 46 Actions ════
 // Buttons, menus, keys and the palette all call A[data-a]; AN (filled at startup) names undo steps after them.
+function fgSigSnap(g,x,y){
+  const m=ctm(g),q=m.transformPoint({x,y}),p=toS(q);let best=x,dist=7;
+  for(const e of g.parentNode.querySelectorAll('rect')){
+    if(e.closest('defs,clipPath,mask,pattern,[data-sci-significance]')||e.getAttribute('visibility')==='hidden')continue;
+    const b=bbox(e);if(!b||b.w<=0||b.h<=0||b.h<b.w*.25||b.w>fgL(root,25))continue;
+    const center={x:b.x+b.w/2,y:q.y},c=toS(center),top=toS({x:center.x,y:b.y});
+    const dx=Math.abs(c[0]-p[0]);if(dx>=dist||top[1]<p[1]-8||top[1]-p[1]>120)continue;
+    const local=m.inverse().transformPoint(center);if(Math.abs(local.y-y)>fgL(g,.2))continue;
+    dist=dx;best=local.x;
+  }
+  return best;
+}
 function fgSigGeo(g){const p=g.querySelector('path'),t=g.querySelector('text'),v=p?.getAttribute('d')?.match(/[-+]?(?:\d*\.\d+|\d+)(?:e[-+]?\d+)?/gi)?.map(Number);return v?.length===5&&t?{l:v[0],b:v[1],y:v[2],r:v[3],gap:v[2]-Number(t.getAttribute('y'))}:null}
 function fgSigSet(g,a){g.querySelector('path').setAttribute('d',`M ${fc(a.l)} ${fc(a.b)} V ${fc(a.y)} H ${fc(a.r)} V ${fc(a.b)}`);const t=g.querySelector('text');t.setAttribute('x',fc((a.l+a.r)/2));t.setAttribute('y',fc(a.y-a.gap))}
 function fgSigStack(){
