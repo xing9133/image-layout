@@ -126,7 +126,19 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
   assert.equal((await sigState()).font,sig0.font);
   const sigSvg=await page.evaluate(()=>svgText());assert(sigSvg.includes('P = 0.012'));assert(sigSvg.includes('data-sci-significance'));
   pass('Significance bracket: real pointer whole drag, undo redo, double click label edit and vector SVG');
-  await page.evaluate(id=>{byId(id).remove();setSel([]);commit()},sigId);
+  // Keep the annotation in the project and verify Ctrl multi-selection with a real pointer.
+  await page.evaluate(id=>{ctx=root;setSel([byId(id)]);view.focus()},sigId);
+  const other=await page.evaluate(id=>{const b=bbox(byId(id));const e=mk('rect',{id:uid('rect'),x:b.x+b.w+4/U,y:b.y,width:3/U,height:3/U,fill:'#555'},root);commit();return e.id},sigId);
+  const otherPoint=await page.evaluate(id=>{const b=byId(id).getBoundingClientRect();return {x:b.x+b.width/2,y:b.y+b.height/2}},other);
+  await page.keyboard.down('Control');await page.mouse.click(otherPoint.x,otherPoint.y);await page.keyboard.up('Control');
+  assert.deepEqual(await page.evaluate(()=>sel.map(e=>e.id).sort()),[sigId,other].sort());
+  const pair=()=>page.evaluate(ids=>ids.map(id=>{const b=bbox(byId(id));return {x:b.x,y:b.y,w:b.w,h:b.h}}),[sigId,other]);
+  const pair0=await pair();await dragSig('mv',16,10);const pair1=await pair();
+  assert(pair1[0].x>pair0[0].x);assert(Math.abs((pair1[0].x-pair0[0].x)-(pair1[1].x-pair0[1].x))<.001);assert(Math.abs((pair1[0].y-pair0[0].y)-(pair1[1].y-pair0[1].y))<.001);
+  await page.keyboard.press('Control+z');
+  await page.evaluate(id=>{byId(id).remove();setSel([]);commit()},other);
+  const savedSig=await sigState();
+  pass('Significance bracket: Ctrl multi-select and real pointer batch translation');
   pass('Significance bracket: real pointer endpoint and height handles, centred label, protected font, undo and redo');
 
   const project=await save(page,()=>page.locator('[data-a="sciSaveProject"]').first().evaluate(e=>e.click()),'Complex_Figure.figure.json'),doc=JSON.parse(project);
@@ -158,6 +170,7 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
 
   await page.reload();const [chooser]=await Promise.all([page.waitForEvent('filechooser'),page.locator('[data-a="sciOpenProject"]').first().evaluate(e=>e.click())]);await chooser.setFiles({name:'Complex_Figure.figure.json',mimeType:'application/json',buffer:project});await page.waitForFunction(()=>root.querySelectorAll('image').length===11);
   assert.equal(await page.evaluate(()=>root.querySelectorAll('[data-sci-workspace]').length),6);assert.deepEqual(errors,[]);
+  assert.deepEqual(await sigState(),savedSig);pass('Significance bracket geometry, text and font survive project reopen');
   report.status='success';pass('Editable Figure project, PNG 300 DPI, TIFF 600 DPI, SVG and project reopen');
  }catch(e){report.status='failure';report.failure=String(e.stack||e);await page.screenshot({path:path.join(out,'failure.png')}).catch(()=>{});throw e}
  finally{report.errors=errors;await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));await browser.close()}
