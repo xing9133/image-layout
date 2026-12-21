@@ -209,6 +209,13 @@ const fs=require('node:fs/promises'),assert=require('node:assert/strict'),{creat
  assert(recovery.listed&&recovery.svg.includes('data-sci-source'),'recovery index must refer to a persisted scientific document');
  await page.evaluate(async()=>{await rdb('readwrite',s=>s.delete('stage59-recovery-fixture'));RL=rlR().filter(x=>x.id!=='stage59-recovery-fixture');rlS();DI=null});
  console.log('PASS Stage 5.9 persisted scientific recovery snapshot and index');
+ const failed=await page.evaluate(async()=>{const db=await RDB,original=db.transaction;DI='stage59-failure-fixture';try{db.transaction=function(store,mode){if(mode==='readwrite')throw new Error('Injected storage failure');return original.call(this,store,mode)};asNow(1);await rdQ;return {listed:rlR().some(x=>x.id===DI),retry:asV===-1,message:$('mMsg').textContent}}finally{db.transaction=original}});
+ assert.equal(failed.listed,false);assert.equal(failed.retry,true);assert.match(failed.message,/Auto-save failed/);
+ await page.evaluate(async()=>{asNow(1);await rdQ});
+ assert(await page.evaluate(async()=>rlR().some(x=>x.id===DI)&&!!await rdb('readonly',s=>s.get(DI))));
+ await page.evaluate(async()=>{await rdb('readwrite',s=>s.delete(DI));RL=rlR().filter(x=>x.id!==DI);rlS();DI=null});
+ console.log('PASS Stage 5.9 storage failure, no false recovery index, and successful retry');
+
 
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
