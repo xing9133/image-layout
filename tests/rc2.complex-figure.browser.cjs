@@ -137,6 +137,17 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
   await page.locator('#mFgX').click();assert.equal(await page.evaluate(()=>!!FG.pv),false,'closing clears layout preview');
   assert.deepEqual(await geom(),previewBefore,'closing preview preserves geometry');
   pass('Existing grid live preview and cancel preserve real panel geometry and source data');
+  // Also verify the same precomputed preview against actual placement of all six real/mixed panels.
+  const allGeometry=()=>page.evaluate(ids=>ids.map(id=>{const e=byId(id),b=bbox(e);return {x:b.x*U,y:b.y*U,w:b.w*U,h:b.h*U,hrefs:[...e.querySelectorAll('image')].map(i=>i.href.baseVal.length),clips:[...e.querySelectorAll('[clip-path]')].map(i=>i.getAttribute('clip-path'))}}),ids);
+  const allBefore=await allGeometry();
+  await page.evaluate(ids=>{ctx=root;setSel(ids.map(byId));fgOpen('grid');$('mFgU').value='mm';Gf.in.checked=false;Gf.gc.value=2;Gf.gx.value=2;Gf.gy.value=3;Gf.gs.value='';Gf.go.value='sel';Gf.ga.value='tl';fgRef()},ids);
+  const allPreview=await page.evaluate(()=>FG.pv.map(({b})=>({x:b.x*U,y:b.y*U,w:b.w*U,h:b.h*U})));
+  assert.equal(allPreview.length,6);assert.deepEqual(await allGeometry(),allBefore);
+  await page.evaluate(()=>A.fgGridGo());const allAfter=await allGeometry();
+  for(let i=0;i<6;i++){for(const k of ['x','y','w','h'])assert(Math.abs(allAfter[i][k]-allPreview[i][k])<.025,'grid preview '+i+' '+k);assert.deepEqual(allAfter[i].hrefs,allBefore[i].hrefs);assert.deepEqual(allAfter[i].clips,allBefore[i].clips)}
+  await page.evaluate(()=>A.undo());const allUndo=await allGeometry();for(let i=0;i<6;i++)for(const k of ['x','y','w','h'])assert(Math.abs(allUndo[i][k]-allBefore[i][k])<.025);
+  await page.locator('#mFgX').click();pass('All six mixed public-image/vector panels: grid prediction equals application and undo; image links and crop references preserved');
+
   await page.evaluate(ids=>{ctx=root;setSel(ids.map(byId));view.focus()},[D,F]);
   const preScale=await geom();
   await page.keyboard.press('Control+t');

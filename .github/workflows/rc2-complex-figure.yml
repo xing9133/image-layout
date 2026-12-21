@@ -5,6 +5,7 @@ on:
     paths:
       - app.html
       - tests/rc2.complex-figure.browser.cjs
+      - tests/stage58-regression.browser.cjs
       - .github/workflows/rc2-complex-figure.yml
   workflow_dispatch:
 permissions:
@@ -60,6 +61,7 @@ jobs:
           server=$!
           trap 'kill "$server" || true' EXIT
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/app.html >/dev/null && break; sleep 1; done
+          node tests/stage58-regression.browser.cjs
           node tests/rc2.complex-figure.browser.cjs
       - name: Upload generated Figure and verification report
         if: always()
