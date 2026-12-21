@@ -246,7 +246,7 @@ kbd{font:11px ui-monospace,monospace;padding:0 4px;border:1px solid var(--line);
 .menu kbd,.menu button small{border:0;background:none;padding:0;opacity:.6;font-size:inherit}
 .menu hr{border:0;border-top:1px solid var(--line);margin:4px 6px}.menu .sub{position:relative}.menu .sub>.menu{left:calc(100% + 4px);top:-5px;margin:0;min-width:110px}.menu .sub.hv>.menu,.menu .sub.open>.menu{display:block}.menu .sub.hv>.sb,.menu .sub.open>.sb{background:var(--btnh)}#mBar .menu.aim button:hover{background:transparent}.sb i{font-style:normal;opacity:.6}
 #mBar>i{width:1px;height:18px;background:var(--line);margin:0 4px}
-#mBrand{display:flex;align-items:center;padding:0 7px 0 6px;color:var(--fg);user-select:none;-webkit-user-select:none}#mBrand svg{width:71px;height:16px}
+#mBrand{display:flex;align-items:center;padding:0 7px 0 6px;color:var(--fg);user-select:none;-webkit-user-select:none}#mBrand svg{width:112px;height:23px;flex-shrink:0}
 /* ══ 17 Tools and ghost ══ */
 #mTools{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;background:var(--bar);border-right:1px solid var(--line)}
 #mTools button{width:36px;height:36px;padding:0;display:grid;place-items:center}
@@ -13438,7 +13438,7 @@ $('mNew').onclose=async()=>{const w=+$('mNW').value,h=+$('mNH').value;if($('mNew
   if(!tabFresh())return;const n=($('mNN').value.trim().replace(/[\\/:*?"<>|]/g,'_')||'untitled').replace(/(\.svg)?$/i,'.svg');load(blank(fm(w),fm(h)),n);msg(`New canvas ${n}: ${fm(w)}×${fm(h)} mm`)};
 // ══ 60a What's new ════
 // A card on the first start of each new version (asked for by the user, 31 Oct 2026): what changed, from WN (01a),
-// once per minor version (sgSeen). The version is read from #mBrand's title, so a release bumps it in the usual places only.
+// Upstream news version is independent of the Image Layout brand and release.
 // It isn't shown where storage can't keep the mark (it would come back on every start); the palette reopens it.
 // The card belongs to a minor version (a patch brings no card, the user's rule), so it keys on vX.Y.0:
 // a patch neither shows it again nor changes its number or release-notes link.
