@@ -13558,7 +13558,11 @@ function wnStart(){
   // Portable edition: do not interrupt active work with a delayed modal. The existing What's new command remains available.
 }
 // ══ 61 Events ════
-view.addEventListener('pointerdown',down);addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);
+let canvasPointer=null;
+view.addEventListener('pointerdown',e=>{if(canvasPointer!==null)return;down(e);if(D)canvasPointer=e.pointerId});
+addEventListener('pointermove',e=>{if(canvasPointer===null||canvasPointer===e.pointerId)move(e)});
+const canvasEnd=e=>{if(canvasPointer!==e.pointerId)return;canvasPointer=null;up(e);hud()};
+addEventListener('pointerup',canvasEnd);addEventListener('pointercancel',canvasEnd);view.addEventListener('lostpointercapture',canvasEnd);
 view.addEventListener('mousedown',e=>e.target.closest('.ed,#mQ')||e.preventDefault());
 view.addEventListener('dblclick',dbl);view.addEventListener('contextmenu',e=>e.target.closest('.ed')||cmenu(e));view.addEventListener('pointerleave',()=>{mouse=null;hov&&(hov=null,hud());rulers()});
 view.addEventListener('wheel',e=>{e.preventDefault();if(!root)return;const m=e.deltaMode?16:1;let dx=e.deltaX*m,dy=e.deltaY*m;
