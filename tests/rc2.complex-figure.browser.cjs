@@ -121,7 +121,7 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
   await page.evaluate(()=>setSel([]));
   const labelPoint=await page.evaluate(id=>{const t=byId(id).querySelector('text'),b=t.getBoundingClientRect();return {x:b.x+b.width/2,y:b.y+b.height/2}},sigId);
   await page.mouse.dblclick(labelPoint.x,labelPoint.y);
-  await page.locator('.ed[contenteditable=true]').waitFor();await page.keyboard.insertText('P = 0.012');await page.keyboard.press('Enter');
+  await page.waitForFunction(()=>ed&&ed.t.closest('[data-sci-significance]')&&document.activeElement===ed.d);await page.keyboard.insertText('P = 0.012');await page.keyboard.press('Enter');
   assert.equal((await sigState()).label,'P = 0.012');
   assert.equal((await sigState()).font,sig0.font);
   const sigSvg=await page.evaluate(()=>svgText());assert(sigSvg.includes('P = 0.012'));assert(sigSvg.includes('data-sci-significance'));
