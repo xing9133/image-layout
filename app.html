@@ -13757,15 +13757,15 @@ wnStart()
     }
   });
   head.addEventListener('pointerdown',e=>{
-    if(e.target.closest('button'))return;
-    const r=panel.getBoundingClientRect();drag={x:e.clientX-r.left,y:e.clientY-r.top};head.setPointerCapture(e.pointerId);
+    if(e.button!==0||e.target.closest('button'))return;
+    const r=panel.getBoundingClientRect();drag={x:e.clientX-r.left,y:e.clientY-r.top,id:e.pointerId};head.setPointerCapture(e.pointerId);
   });
   head.addEventListener('pointermove',e=>{
-    if(!drag)return;
+    if(!drag||drag.id!==e.pointerId)return;
     panel.style.left=Math.max(0,Math.min(innerWidth-panel.offsetWidth,e.clientX-drag.x))+'px';
     panel.style.top=Math.max(0,Math.min(innerHeight-40,e.clientY-drag.y))+'px';panel.style.right='auto';
   });
-  head.addEventListener('pointerup',()=>drag=null);head.addEventListener('pointercancel',()=>drag=null);
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])head.addEventListener(type,e=>{if(drag?.id===e.pointerId)drag=null});
   const sci=$('mSci'),sciTxt=(en,zh)=>LNG==='zh'?zh:en;
   let sciProjectBusy=false;
   async function sciHash(blob){if(!globalThis.crypto?.subtle)return null;const bytes=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')}
@@ -13926,7 +13926,7 @@ wnStart()
   // EMF palette applies to selected vector objects; file import is in File > Import.
   const cpBtn=document.createElement('button');cpBtn.type='button';cpBtn.dataset.quick='chartPalette';cpBtn.textContent=LNG==='zh'?'\u0045\u004d\u0046\u914d\u8272':'EMF palette';cpBtn.title=LNG==='zh'?'\u4e3a\u5f53\u524d\u9009\u4e2d\u7684\u77e2\u91cf\u56fe\u5e94\u7528\u7edf\u4e00\u914d\u8272':'Apply a consistent palette to selected vector charts';sq.insertBefore(cpBtn,sq.querySelector('[data-quick="svg"]'));
   const cpDlg=document.createElement('dialog');cpDlg.style.cssText='position:fixed;inset:auto;margin:0;left:calc(50% - 280px);top:72px;max-width:560px;max-height:85vh;overflow:auto;width:calc(100vw - 32px);border:1px solid var(--line);border-radius:12px;background:var(--side);color:var(--fg);padding:20px';document.body.append(cpDlg);
-  const cpDrag=(dlg,head)=>{head.title=LNG==='zh'?'按住此处拖动配色窗口':'Drag the palette window from here';head.style.touchAction='none';head.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button,select'))return;const r=dlg.getBoundingClientRect(),sx=e.clientX,sy=e.clientY,ox=r.left,oy=r.top;head.setPointerCapture(e.pointerId);e.preventDefault();const move=q=>{dlg.style.left=Math.max(8,Math.min(innerWidth-r.width-8,ox+q.clientX-sx))+'px';dlg.style.top=Math.max(8,Math.min(innerHeight-r.height-8,oy+q.clientY-sy))+'px'};const end=q=>{head.removeEventListener('pointermove',move);head.removeEventListener('pointerup',end);head.removeEventListener('pointercancel',end);if(head.hasPointerCapture(q.pointerId))head.releasePointerCapture(q.pointerId)};head.addEventListener('pointermove',move);head.addEventListener('pointerup',end);head.addEventListener('pointercancel',end)})};
+  const cpDrag=(dlg,head)=>{head.title=LNG==='zh'?'按住此处拖动配色窗口':'Drag the palette window from here';head.style.touchAction='none';head.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button,select'))return;const r=dlg.getBoundingClientRect(),sx=e.clientX,sy=e.clientY,ox=r.left,oy=r.top;head.setPointerCapture(e.pointerId);e.preventDefault();const move=q=>{dlg.style.left=Math.max(8,Math.min(innerWidth-r.width-8,ox+q.clientX-sx))+'px';dlg.style.top=Math.max(8,Math.min(innerHeight-r.height-8,oy+q.clientY-sy))+'px'};const end=q=>{head.removeEventListener('pointermove',move);head.removeEventListener('pointerup',end);head.removeEventListener('pointercancel',end);head.removeEventListener('lostpointercapture',end);if(head.hasPointerCapture(q.pointerId))head.releasePointerCapture(q.pointerId)};head.addEventListener('pointermove',move);head.addEventListener('pointerup',end);head.addEventListener('pointercancel',end);head.addEventListener('lostpointercapture',end)})};
   const cpSchemes={
     'ColorBrewer Set1':['#E41A1C','#377EB8','#4DAF4A','#984EA3','#FF7F00','#FFFF33','#A65628','#F781BF'],
     'ColorBrewer Set2':['#66C2A5','#FC8D62','#8DA0CB','#E78AC3','#A6D854','#FFD92F','#E5C494','#B3B3B3'],
