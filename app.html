@@ -8201,7 +8201,7 @@ function hud(M){H.replaceChildren();qbQ();if(!root)return;rulers();
   D&&D.g&&D.g.forEach((g,i)=>{if(g==null)return;const q=toS({x:g,y:g})[i];mk('line',i?{x1:0,x2:'100%',y1:q,y2:q}:{x1:q,x2:q,y1:0,y2:'100%'},H).style.stroke='#e8711a'});
   D&&[D.sp0,D.sp].forEach(sp=>sp&&(([x,y])=>sp.k===3?mk('rect',{x:x-3,y:y-3,width:6,height:6,transform:`rotate(45 ${x} ${y})`,style:'fill:#e8711a'},H):mk('circle',{cx:x,cy:y,r:4.5,style:'fill:#e8711a33;stroke:#e8711a;stroke-width:1.5'},H))(toS(sp)));
   const sp=sel.length===1&&seg(sel[0]);
-  if(sb&&!M&&!ed&&!sp){const[cx,cy]=toS({x:sb.x+sb.w/2,y:sb.y+sb.h/2});mk('circle',{cx,cy,r:4,'data-h':'mv',style:B+'cursor:move'},H)}
+  if(sb&&!M&&!ed&&!sp){const sig=sel.length===1&&sel[0].hasAttribute('data-sci-significance'),[cx,cy]=toS({x:sb.x+sb.w/2,y:sb.y+sb.h/2});if(sig){mk('circle',{cx:cx-20,cy:cy-20,r:5,'data-h':'mv',style:B+'cursor:move'},H)}else mk('circle',{cx,cy,r:4,'data-h':'mv',style:B+'cursor:move'},H)}
   if(ped&&!M&&root.contains(ped)){const m=ctm(ped),o=pmodel(ped);o&&anchorsOf(o).forEach(([j],i)=>sq(toS(m.transformPoint({x:o.o[j].p.at(-2),y:o.o[j].p.at(-1)})),7,'a'+i))}
   if(sp&&!M){const m=ctm(sel[0]),[P0,P1]=sp,E=sp.e,c=sp.c||{x:(P0.x+P1.x)/2,y:(P0.y+P1.y)/2},[x,y]=toS(m.transformPoint(E?(Q=>{const k=E.v.length>>1;return{x:(Q[k].x+Q[k+1].x)/2,y:(Q[k].y+Q[k+1].y)/2}})(ePts(P0,E.h,E.v)):{x:(P0.x+2*c.x+P1.x)/4,y:(P0.y+2*c.y+P1.y)/4}));
     mk('title',{},mk('path',{d:`M${x},${y-5.5}l5.5,5.5-5.5,5.5-5.5-5.5z`,'data-h':'pb',style:B+'stroke-width:1.2;cursor:grab'},H),E?'Drag to move the middle segment':'Drag to bend the line (Shift: symmetric); drag it back onto the line to straighten it');
