@@ -108,6 +108,18 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
   await page.evaluate(({g})=>{byId(g).remove();ctx=root;setSel([]);commit()},gapFixture);
   pass('Real pointer equal gap snap, live indicators, cleanup and Ctrl bypass');
   await page.evaluate(ids=>{ctx=root;setSel(ids.map(byId));view.focus()},[D,F]);
+  for(const [action,axis,arrange] of [['fgMatchW','w',false],['fgMatchH','h',false],['fgMatchRow','h',true],['fgMatchColumn','w',true]]){
+    await page.evaluate(ids=>{ctx=root;setSel(ids.map(byId));view.focus()},[D,F]);
+    const before=await geom();await page.locator('[data-a="'+action+'"]').evaluate(e=>e.click());const after=await geom();
+    assert(Math.abs(after[0][axis]-after[1][axis])<.025,action+' equal dimensions');
+    for(let i=0;i<2;i++){assert(Math.abs(after[i].w/after[i].h-before[i].w/before[i].h)<.002,action+' aspect ratio');assert.deepEqual(after[i].clips,before[i].clips);assert.deepEqual(after[i].sources,before[i].sources)}
+    if(arrange){const p=axis==='h'?'x':'y',q=axis==='h'?'y':'x',w=axis==='h'?'w':'h',sorted=after.slice().sort((a,b)=>a[p]-b[p]);assert(Math.abs(sorted[1][p]-sorted[0][p]-sorted[0][w]-2)<.025,action+' gap');assert(Math.abs(sorted[0][q]-sorted[1][q])<.025,action+' alignment')}
+    await page.evaluate(()=>view.focus());await page.keyboard.press('Control+z');const back=await geom();for(let i=0;i<2;i++)for(const k of ['x','y','w','h'])assert(Math.abs(back[i][k]-before[i][k])<.025,action+' undo');
+    await page.keyboard.press('Control+Shift+z');const redo=await geom();for(let i=0;i<2;i++)for(const k of ['x','y','w','h'])assert(Math.abs(redo[i][k]-after[i][k])<.025,action+' redo');
+    await page.keyboard.press('Control+z');
+  }
+  pass('Four quick proportional sizing and arrangement commands: aspect ratio, sources, clips, exact gap and undo redo');
+  await page.evaluate(ids=>{ctx=root;setSel(ids.map(byId));view.focus()},[D,F]);
   const preScale=await geom();
   await page.keyboard.press('Control+t');
   const handle=await page.locator('#mHud [data-h="se"]').boundingBox();assert(handle);
