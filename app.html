@@ -9420,7 +9420,7 @@ function fgAlign(c){const a=fgTg(),to=fgv('at');if(!a.length)return msg('Select 
   fgDo('Align',()=>{const B=memoize(()=>a.map(bbox)),k=to==='k'?a[0]:null,R=to==='p'?rb(vb.x,vb.y,vb.w,vb.h):k?B[0]:B.filter(Boolean).reduce(un,null);if(!R)return fgErr('Nothing to align to');
     a.forEach((e,i)=>{const b=B[i];b&&e!==k&&applyM(T({l:R.x-b.x,c:R.x+(R.w-b.w)/2-b.x,r:R.x+R.w-b.x-b.w}[c]||0,{t:R.y-b.y,m:R.y+(R.h-b.h)/2-b.y,b:R.y+R.h-b.y-b.h}[c]||0),[e])})})}
 function fgQuickSize(horizontal,arrange=false){
-  const a=fgTg(),items=a.map(e=>({e,b:bbox(e)}));if(items.length<2||items.some(i=>!i.b||!(i.b.w>0&&i.b.h>0)))return msg('Select two or more panels with nonzero dimensions');
+  const a=sel.slice().filter(e=>!lkd(e)),items=a.map(e=>({e,b:bbox(e)}));if(items.length<2||items.some(i=>!i.b||!(i.b.w>0&&i.b.h>0)))return msg('Select two or more panels with nonzero dimensions');
   const k=horizontal?'w':'h',target=items[0].b[k];
   fgDo(horizontal?'Match panel widths':'Match panel heights',()=>{for(const {e,b} of items.slice(1)){const f=target/b[k];if(Math.abs(f-1)>1e-8)applyM(about(S(f),b.x,b.y),[e])}if(arrange){const p=horizontal?'y':'x',w=horizontal?'h':'w',q=horizontal?'x':'y',ordered=items.slice().sort((i,j)=>i.b[p]-j.b[p]),anchor=ordered[0].b[q];let pos=ordered[0].b[p];for(const {e,b} of ordered){const f=target/b[k],dp=pos-b[p],dq=anchor-b[q];applyM(horizontal?T(dq,dp):T(dp,dq),[e]);pos+=b[w]*f+2/U}}});
 }
