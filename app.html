@@ -1525,6 +1525,7 @@ const ZH={
  "Zoom out":"缩小",
  "Size each…":"逐个调整大小…",
  "Arrange in a grid…":"网格排列…",
+ "Could not clear browser recovery copies. Please try again.":"无法清除浏览器恢复副本，请重试。",
  "Quick horizontal gap: 2 mm":"水平间距 2 mm",
  "Quick vertical gap: 2 mm":"垂直间距 2 mm",
  "Match panel widths":"统一面板宽度",
@@ -11260,10 +11261,10 @@ async function rdOpen(id){if(id===DI)return msg('That file is already open');con
   try{const s=await ungz(r.z);await bzOn(s,`Opening ${m.n}…`);load(s,m.n)}catch(e){tabBack();return msg(`Cannot open ${m.n}: ${e.message}`)}finally{bzOff()}
   DI=id;asV=dv;dirty=!!m.u;gl=r.g||[];fh=r.h||null;vwSet(r.v);RL=[m,...RL.filter(x=>x!==m)];rlS();bar();hud();msg(`Opened ${m.n} from Open recent`+(m.u?', with its unsaved changes':''))}
 function rdL(){RL=rlR();const o=RL.map(m=>{const b=el('button',m.id===DI?'on':0);b.append(el('span',0,(m.u?'• ':'')+m.n),el('kbd',0,rdW(m.t)));b.dataset.r=m.id;
-    b.title=[m.u&&'Unsaved changes',(m.s/1048576).toFixed(1)+' MB',(m.e||0).toLocaleString('en-US')+' objects',new Date(m.t).toLocaleString('en-US')].filter(Boolean).join(' · ');return b});
+    b.title=[LNG==='zh'?'浏览器 SVG 恢复副本；原始实验图像请另存完整工程':'Browser SVG recovery copy; save a full project to archive original images',m.u&&'Unsaved changes',(m.s/1048576).toFixed(1)+' MB',(m.e||0).toLocaleString('en-US')+' objects',new Date(m.t).toLocaleString('en-US')].filter(Boolean).join(' · ');return b});
   const kb=el('button',0,'Kept in this browser…');kb.dataset.a='kept';kb.title='Where the copies and chats are kept, and how to save them as files';
   $('mRm').replaceChildren(...(o.length?[...o,el('hr'),kb,Object.assign(el('button',0,'Clear list'),{onclick:rdClr})]:[Object.assign(el('button',0,asOk?'No recent files yet':'Not available in this browser'),{disabled:true}),el('hr'),kb]))}
-async function rdClr(){if(!await cfm('Clear Open recent? The copies kept in this browser are deleted.','Clear'))return;rdb('readwrite',s=>s.clear());RL=[];rlS();DI=null;asV=-1;msg('Cleared Open recent')}
+async function rdClr(){if(!await cfm('Clear Open recent? The copies kept in this browser are deleted.','Clear'))return;await rdQ;if(!await rdb('readwrite',s=>s.clear()))return msg('Could not clear browser recovery copies. Please try again.');RL=[];rlS();DI=null;asV=-1;msg('Cleared Open recent')}
 // ══ 41 Kept in this browser ════
 // zipB writes a stored zip (CRC32 table in CRC).
 const CRC=(()=>{const t=new Int32Array(256);for(let n=0;n<256;n++){let c=n;for(let j=0;j<8;j++)c=c&1?0xEDB88320^c>>>1:c>>>1;t[n]=c}return t})(),
