@@ -100,6 +100,22 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
   await page.keyboard.press('Escape');
   pass('Real brain fluorescence and flow panels: pointer proportional scaling, source preservation and undo');
 
+  // Synthetic significance label: exercise actual pointer handles, not direct geometry mutation.
+  await page.evaluate(id=>{ctx=root;setSel([byId(id)]);view.focus()},B);
+  page.once('dialog',d=>d.accept('**'));
+  await page.locator('[data-a="fgSigAdd"]').first().evaluate(e=>e.click());
+  const sigId=await page.evaluate(()=>sel[0].id);
+  const sigState=()=>page.evaluate(id=>{const g=byId(id),a=fgSigGeo(g),t=g.querySelector('text');return {...a,x:Number(t.getAttribute('x')),font:getComputedStyle(t).fontSize,label:t.textContent}},sigId);
+  const dragSig=async(h,dx,dy)=>{const b=await page.locator('#mHud [data-h="'+h+'"]').boundingBox();assert(b,h);const x=b.x+b.width/2,y=b.y+b.height/2;await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y+dy,{steps:12});await page.mouse.up()};
+  const sig0=await sigState();assert.equal(sig0.label,'**');
+  await dragSig('sigL',-18,0);const sig1=await sigState();assert(sig1.l<sig0.l);assert.equal(sig1.r,sig0.r);assert.equal(sig1.font,sig0.font);assert(Math.abs(sig1.x-(sig1.l+sig1.r)/2)<.001);
+  await dragSig('sigR',18,0);const sig2=await sigState();assert(sig2.r>sig1.r);assert.equal(sig2.l,sig1.l);assert.equal(sig2.font,sig0.font);
+  await dragSig('sigH',0,-15);const sig3=await sigState();assert(sig3.y<sig2.y);assert.equal(sig3.b,sig2.b);assert.equal(sig3.font,sig0.font);
+  await page.keyboard.press('Control+z');assert.deepEqual(await sigState(),sig2);
+  await page.keyboard.press('Control+Shift+z');assert.deepEqual(await sigState(),sig3);
+  await page.evaluate(()=>{const g=sel[0];g.remove();setSel([]);commit()});
+  pass('Significance bracket: real pointer endpoint and height handles, centred label, protected font, undo and redo');
+
   const project=await save(page,()=>page.locator('[data-a="sciSaveProject"]').first().evaluate(e=>e.click()),'Complex_Figure.figure.json'),doc=JSON.parse(project);
   assert.equal(doc.untrackedImageCount,0);for(const f of [wbFile,brain,ihc,flow,bar,...channels])assert(doc.sources.some(s=>s.sha256===sha(f.buffer)),f.name);
   const svg=await page.evaluate(()=>svgText());await fs.writeFile(path.join(out,'Complex_Figure.svg'),svg);
