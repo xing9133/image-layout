@@ -215,6 +215,12 @@ const fs=require('node:fs/promises'),assert=require('node:assert/strict'),{creat
  assert(await page.evaluate(async()=>rlR().some(x=>x.id===DI)&&!!await rdb('readonly',s=>s.get(DI))));
  await page.evaluate(async()=>{await rdb('readwrite',s=>s.delete(DI));RL=rlR().filter(x=>x.id!==DI);rlS();DI=null});
  console.log('PASS Stage 5.9 storage failure, no false recovery index, and successful retry');
+ const interrupted=await page.evaluate(()=>{space=true;canvasPointer=987;D={t:'pan',p:[0,0],tx,ty};window.dispatchEvent(new Event('blur'));return {pointer:canvasPointer,drag:D,space}});
+ assert.deepEqual(interrupted,{pointer:null,drag:null,space:false});
+ const cancelled=await page.evaluate(()=>{canvasPointer=988;D={t:'pan',p:[0,0],tx,ty};window.dispatchEvent(new PointerEvent('pointercancel',{pointerId:989}));const ignored=canvasPointer===988&&!!D;window.dispatchEvent(new PointerEvent('pointercancel',{pointerId:988}));return {ignored,pointer:canvasPointer,drag:D}});
+ assert.deepEqual(cancelled,{ignored:true,pointer:null,drag:null});
+ console.log('PASS Stage 5.9 canvas blur and pointer cancellation cleanup');
+
 
 
  }finally{await browser.close()}
