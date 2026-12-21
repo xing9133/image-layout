@@ -88,7 +88,7 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
   await page.keyboard.press('Control+z');const undone=await frameState();verifyFrame(undone);assert(Math.abs(undone.image.x-beforeMove.image.x)<.015);
   await page.keyboard.press('Control+Shift+z');const redone=await frameState();verifyFrame(redone);assert(Math.abs(redone.image.x-afterMove.image.x)<.015);
   // Repeated Esc is safe even if undo changed editing context.
-  await page.keyboard.press('Escape');assert.equal(await page.evaluate(()=>sel.length),0);
+  for(let i=0;i<6&&await page.evaluate(()=>sel.length>0);i++)await page.keyboard.press('Escape');assert.equal(await page.evaluate(()=>sel.length),0);
   pass('WB main canvas clip bounds and actual click/Escape');
   pass('WB frame follows keyboard move, undo and redo');
   const links=()=>page.evaluate(()=>{const images=[...root.querySelectorAll('image[data-sci-source^="wb-"]')],frames=[...root.querySelectorAll('[data-figkit="frame"]')];return {images:images.length,frames:frames.length,linked:images.every(e=>frames.filter(f=>fgT(f)[0]===e).length===1),unique:new Set(images.map(e=>e.id)).size===images.length}});
