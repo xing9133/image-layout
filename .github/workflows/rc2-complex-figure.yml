@@ -1,7 +1,7 @@
 name: Complex scientific Figure demonstration
 on:
   push:
-    branches: [desktop-tauri, feature/wb-preview-condition-edit, feature/significance-annotation-drag]
+    branches: [desktop-tauri, feature/wb-preview-condition-edit, feature/significance-annotation-drag, feature/significance-ux, main]
     paths:
       - app.html
       - tests/rc2.complex-figure.browser.cjs
