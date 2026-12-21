@@ -1,7 +1,7 @@
 name: RC2 public-image browser regression
 on:
   push:
-    branches: [desktop-tauri]
+    branches: [desktop-tauri, feature/complex-layout-ux]
     paths:
       - app.html
       - wb.html

@@ -11,7 +11,7 @@ const dir=process.env.MICROSCOPY_DIR||'/tmp/rc24-microscopy',url='http://127.0.0
  try{
   await page.goto(url+'/matrix.html');
   await page.locator('#template').selectOption('if');await page.locator('#rows').fill('Public');await page.locator('#cols').fill('DNA\nMTS\nActin\nMerge');await page.locator('#build').click();
-  await page.locator('#files').setInputFiles(originals);await page.waitForFunction(()=>document.querySelectorAll('#assets>div').length===3&&!document.querySelector('#match').disabled);await page.locator('#match').click();
+  await page.locator('#files').setInputFiles(originals);await page.waitForFunction(()=>document.querySelectorAll('#assets>div').length===3&&!document.querySelector('#match').disabled);await page.locator('#match').click();assert.match(await page.locator('#matchPreview').textContent(),/待填入 3 格/);page.once('dialog',d=>d.accept());await page.locator('#applyMatch').click();
   await page.waitForFunction(()=>document.querySelectorAll('#preview image').length===3);
   await page.locator('#editCell').selectOption(JSON.stringify(['Public','DNA']));
   await page.locator('#fixedRoi').check();await page.locator('#fixedW').fill(String(m.roi.w));await page.locator('#fixedH').fill(String(m.roi.h));

@@ -1,7 +1,7 @@
 name: RC2.4 real microscopy TIFF regression
 on:
   push:
-    branches: [desktop-tauri]
+    branches: [desktop-tauri, feature/complex-layout-ux]
     paths:
       - matrix.html
       - matrix-*.js

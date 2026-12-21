@@ -75,7 +75,7 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
   for(let i=0;i<layout.boxes.length;i++)for(let j=i+1;j<layout.boxes.length;j++){const a=layout.boxes[i],b=layout.boxes[j];assert(Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)<.02||Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)<.02,JSON.stringify({a,b}))}
   report.layout=layout;pass('Six panels on one real editor canvas; 11 image placements, 1 vector plot, no panel overlap');
   // Exercise the actual precise-layout controls on two complete neighbouring groups.
-  const geom=()=>page.evaluate(ids=>ids.map(id=>{const e=byId(id),b=bbox(e);return {x:b.x*U,y:b.y*U,w:b.w*U,h:b.h*U,clips:[...e.querySelectorAll('[clip-path]')].map(n=>n.getAttribute('clip-path')),sources:[...e.querySelectorAll('[data-sci-source]')].map(n=>n.getAttribute('data-sci-source'))}}),[D,F]);
+  const geom=()=>page.evaluate(ids=>ids.map(id=>{const e=byId(id),b=bbox(e);return {x:b.x*U,y:b.y*U,w:b.w*U,h:b.h*U,images:[...e.querySelectorAll('image')].map(n=>{const m=ctm(n);return {w:n.getAttribute('width'),h:n.getAttribute('height'),ratio:Math.hypot(m.a,m.b)/Math.hypot(m.c,m.d),angle:(m.a*m.c+m.b*m.d)/(Math.hypot(m.a,m.b)*Math.hypot(m.c,m.d))}}),clips:[...e.querySelectorAll('[clip-path]')].map(n=>n.getAttribute('clip-path')),sources:[...e.querySelectorAll('[data-sci-source]')].map(n=>n.getAttribute('data-sci-source'))}}),[D,F]);
   const initial=await geom();
   await page.evaluate(ids=>{ctx=root;setSel(ids.map(byId));const set=(id,v)=>{$(id).value=v;$(id).dispatchEvent(new Event('input',{bubbles:true}))};set('sciLayoutMode','row');set('sciLayoutOrder','doc');set('sciLayoutSize','keep');set('sciLayoutGX','2');$('sciLayoutCenter').checked=false;$('sciLayoutCenter').dispatchEvent(new Event('input',{bubbles:true}));},[D,F]);
   await page.locator('#sciLayoutApply').evaluate(e=>e.click());
@@ -86,6 +86,68 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
   await page.keyboard.press('Control+Shift+z');const redone=await geom();assert(Math.abs(redone[1].x-redone[0].x-redone[0].w-2)<.025);
   await page.keyboard.press('Control+z');await page.keyboard.press('Escape');
   pass('Main-canvas exact 2 mm horizontal spacing, source preservation, undo and redo');
+  for(const [action,axis,size] of [['fgGapH','x','w'],['fgGapV','y','h']]){
+    await page.evaluate(ids=>{ctx=root;setSel(ids.map(byId));view.focus()},[D,F]);
+    const before=await geom();await page.locator('[data-a="'+action+'"]').evaluate(e=>e.click());
+    const after=await geom(),sorted=after.slice().sort((a,b)=>a[axis]-b[axis]);
+    assert(Math.abs(sorted[1][axis]-sorted[0][axis]-sorted[0][size]-2)<.025);
+    for(let i=0;i<2;i++){assert.deepEqual(after[i].clips,before[i].clips);assert.deepEqual(after[i].sources,before[i].sources);for(const k of ['w','h'])assert(Math.abs(after[i][k]-before[i][k])<.025)}
+    await page.evaluate(()=>view.focus());await page.keyboard.press('Control+z');const back=await geom();for(let i=0;i<2;i++)for(const k of ['x','y','w','h'])assert(Math.abs(back[i][k]-before[i][k])<.025);
+  }
+  pass('Quick horizontal and vertical 2 mm panel spacing, source preservation and undo');
+
+  await page.evaluate(ids=>{ctx=root;setSel(ids.map(byId));view.focus()},[D,F]);
+  // Isolated temporary vector panels in a separate group: real pointer equal-gap drag.
+  const gapFixture=await page.evaluate(()=>{const g=mk('g',{id:uid('g')},root),u=1/(Z*k),p=toU([view.clientWidth*.25,view.clientHeight*.25]);const ids=[0,100,220].map(x=>mk('rect',{id:uid('rect'),x:p.x+x*u,y:p.y,width:60*u,height:40*u,fill:'#777'},g).id);ctx=g;setSel([byId(ids[1])]);commit();return {g:g.id,ids}});
+  const gapState=()=>page.evaluate(ids=>ids.map(id=>{const b=bbox(byId(id));return {x:b.x,w:b.w,y:b.y,h:b.h}}),gapFixture.ids);
+  const moveGap=async(ctrl)=>{const b=await page.locator('#mHud [data-h="mv"]').boundingBox();assert(b);const x=b.x+b.width/2,y=b.y+b.height/2;if(ctrl)await page.keyboard.down('Control');try{await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+8,y,{steps:8});const labels=await page.locator('#mHud [data-layout-gap]').count();await page.mouse.up();return labels}finally{if(ctrl)await page.keyboard.up('Control')}};
+  const gb=await gapState();const labels=await moveGap(false);const ga=await gapState();
+  assert(Math.abs((ga[1].x-ga[0].x-ga[0].w)-(ga[2].x-ga[1].x-ga[1].w))<.001,'equal gap snap');assert(labels>=2);assert.equal(await page.locator('#mHud [data-layout-gap]').count(),0);
+  await page.keyboard.press('Control+z');await page.evaluate(({g,ids})=>{ctx=byId(g);setSel([byId(ids[1])]);view.focus()},gapFixture);
+  await moveGap(true);const gc=await gapState();assert(Math.abs((gc[1].x-gc[0].x-gc[0].w)-(gc[2].x-gc[1].x-gc[1].w))>.001,'Ctrl bypasses equal gap snap');
+  await page.evaluate(({g})=>{byId(g).remove();ctx=root;setSel([]);commit()},gapFixture);
+  pass('Real pointer equal gap snap, live indicators, cleanup and Ctrl bypass');
+  await page.evaluate(ids=>{ctx=root;setSel(ids.map(byId));view.focus()},[D,F]);
+  for(const [action,axis,arrange] of [['fgMatchW','w',false],['fgMatchH','h',false],['fgMatchRow','h',true],['fgMatchColumn','w',true]]){
+    await page.evaluate(ids=>{ctx=root;setSel(ids.map(byId));view.focus()},[D,F]);
+    const before=await geom();await page.locator('[data-a="'+action+'"]').evaluate(e=>e.click());const after=await geom();
+    assert(Math.abs(after[0][axis]-after[1][axis])<.025,action+' equal dimensions '+JSON.stringify({before,after}));
+    for(let i=0;i<2;i++){assert.equal(after[i].images.length,before[i].images.length);for(let j=0;j<before[i].images.length;j++){const a=after[i].images[j],b=before[i].images[j];assert.equal(a.w,b.w);assert.equal(a.h,b.h);assert(Math.abs(a.ratio-b.ratio)<.00001,action+' image transform aspect ratio');assert(Math.abs(a.angle-b.angle)<.00001,action+' image transform shear')}const drift=Math.abs((after[i].w/after[i].h)/(before[i].w/before[i].h)-1);assert(drift<.005,action+' decorated panel bounds relative drift '+JSON.stringify({drift,before:before[i],after:after[i]}));assert.deepEqual(after[i].clips,before[i].clips);assert.deepEqual(after[i].sources,before[i].sources)}
+    if(arrange){const p=axis==='h'?'x':'y',q=axis==='h'?'y':'x',w=axis==='h'?'w':'h',sorted=after.slice().sort((a,b)=>a[p]-b[p]);assert(Math.abs(sorted[1][p]-sorted[0][p]-sorted[0][w]-2)<.025,action+' gap');assert(Math.abs(sorted[0][q]-sorted[1][q])<.025,action+' alignment')}
+    await page.evaluate(()=>view.focus());await page.keyboard.press('Control+z');const back=await geom();for(let i=0;i<2;i++)for(const k of ['x','y','w','h'])assert(Math.abs(back[i][k]-before[i][k])<.025,action+' undo');
+    await page.keyboard.press('Control+Shift+z');const redo=await geom();for(let i=0;i<2;i++)for(const k of ['x','y','w','h'])assert(Math.abs(redo[i][k]-after[i][k])<.025,action+' redo');
+    await page.keyboard.press('Control+z');
+  }
+  pass('Four quick proportional sizing and arrangement commands: aspect ratio, sources, clips, exact gap and undo redo');
+  await page.evaluate(ids=>{ctx=root;setSel(ids.map(byId));view.focus()},[D,F]);
+  const calibrationFixture=await page.evaluate(id=>{const i=byId(id).querySelector('image'),old=i.getAttribute(FGC),n=fgAsp(i),oldId=i.getAttribute('id');if(!oldId)i.setAttribute('id',uid('calSource'));i.setAttribute(FGC,fgS([n[0],n[1],.5,.5,'um']));const g=mk('g',{id:uid('bar'),[FGK]:'bar',[FGF]:'url(#'+i.id+')',[FGB]:'1 um h 2',[FGP]:'br 0 0'},root);mk('rect',{id:uid('rect'),fill:'#fff'},g);FG.v++;fgGo(g,1);commit();return {id:g.id,image:i.getAttribute('id'),old,oldId}},F);
+  const calState=()=>page.evaluate(({id,image:sourceId})=>{const g=byId(id),i=byId(sourceId);return {width:+g.querySelector('rect').getAttribute('width'),expected:fgPer(i,g.parentNode,'h'),cal:g.getAttribute(FGB),source:i.getAttribute(FGC)}},calibrationFixture);
+  const calBefore=await calState();
+  await page.evaluate(ids=>{ctx=root;setSel(ids.map(byId));view.focus()},[D,F]);
+  await page.locator('[data-a="fgMatchH"]').evaluate(e=>e.click());
+  const calAfter=await calState();assert(Math.abs(calAfter.width-calAfter.expected)<.001);assert.equal(calAfter.cal,calBefore.cal);assert.equal(calAfter.source,calBefore.source);
+  await page.evaluate(()=>view.focus());await page.keyboard.press('Control+z');const calUndo=await calState();assert(Math.abs(calUndo.width-calBefore.width)<.001);
+  await page.evaluate(({id,image:sourceId,old,oldId})=>{byId(id).remove();const i=byId(sourceId);old===null?i.removeAttribute(FGC):i.setAttribute(FGC,old);if(oldId===null)i.removeAttribute('id');FG.v++;commit()},calibrationFixture);
+  pass('Quick panel sizing preserves linked scale bar physical calibration and undo');
+  await page.evaluate(ids=>{ctx=root;setSel(ids.map(byId));view.focus()},[D,F]);
+  const previewBefore=await geom();
+  await page.evaluate(ids=>{ctx=root;setSel(ids.map(byId));fgOpen('grid');Gf.in.checked=false;Gf.gc.value=2;Gf.gx.value=2;Gf.gy.value=2;Gf.gs.value='h';fgRef()},[D,F]);
+  const preview=await page.evaluate(()=>({count:FG.pv?.length||0,boxes:FG.pv?.map(p=>p.b)}));assert.equal(preview.count,2);assert(preview.boxes.every(b=>b&&b.w>0&&b.h>0));
+  assert.deepEqual(await geom(),previewBefore,'grid preview must not modify source geometry');
+  await page.locator('#mFgX').click();assert.equal(await page.evaluate(()=>!!FG.pv),false,'closing clears layout preview');
+  assert.deepEqual(await geom(),previewBefore,'closing preview preserves geometry');
+  pass('Existing grid live preview and cancel preserve real panel geometry and source data');
+  // Also verify the same precomputed preview against actual placement of all six real/mixed panels.
+  const allGeometry=()=>page.evaluate(ids=>ids.map(id=>{const e=byId(id),b=bbox(e);return {x:b.x*U,y:b.y*U,w:b.w*U,h:b.h*U,hrefs:[...e.querySelectorAll('image')].map(i=>i.href.baseVal.length),clips:[...e.querySelectorAll('[clip-path]')].map(i=>i.getAttribute('clip-path'))}}),ids);
+  const allBefore=await allGeometry();
+  await page.evaluate(ids=>{ctx=root;setSel(ids.map(byId));fgOpen('grid');$('mFgU').value='mm';Gf.in.checked=false;Gf.gc.value=2;Gf.gx.value=2;Gf.gy.value=3;Gf.gs.value='';Gf.go.value='sel';Gf.ga.value='tl';fgRef()},ids);
+  const allPreview=await page.evaluate(()=>FG.pv.map(({b})=>({x:b.x*U,y:b.y*U,w:b.w*U,h:b.h*U})));
+  assert.equal(allPreview.length,6);assert.deepEqual(await allGeometry(),allBefore);
+  await page.evaluate(()=>A.fgGridGo());const allAfter=await allGeometry();
+  for(let i=0;i<6;i++){for(const k of ['x','y','w','h'])assert(Math.abs(allAfter[i][k]-allPreview[i][k])<.025,'grid preview '+i+' '+k);assert.deepEqual(allAfter[i].hrefs,allBefore[i].hrefs);assert.deepEqual(allAfter[i].clips,allBefore[i].clips)}
+  await page.evaluate(()=>A.undo());const allUndo=await allGeometry();for(let i=0;i<6;i++)for(const k of ['x','y','w','h'])assert(Math.abs(allUndo[i][k]-allBefore[i][k])<.025);
+  await page.locator('#mFgX').click();pass('All six mixed public-image/vector panels: grid prediction equals application and undo; image links and crop references preserved');
+
   await page.evaluate(ids=>{ctx=root;setSel(ids.map(byId));view.focus()},[D,F]);
   const preScale=await geom();
   await page.keyboard.press('Control+t');
