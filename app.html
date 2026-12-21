@@ -8373,7 +8373,8 @@ function down(e){if(!root||e.target.closest('.ed'))return;finish(true);document.
   if(h==='pb'){D={t:seg(sel[0])?.e?'elb':'bend',e:sel[0],p};return cap()}
   if(h==='rad'){const e=sel[0];D={t:'rad',p,e,r0:rgeo(e)[4],q0:ctm(e).inverse().transformPoint(u)};return cap()}
   if(/^a\d+$/.test(h)){const m=pmodel(ped),an=m&&anchorsOf(m)[+h.slice(1)];if(!an)return;D={t:'anc',p,u,e:ped,m,A:an};return cap()}
-  if(h==='mv'&&!(cmd(e)||e.shiftKey)){const t0=hit(e),lb=stLb(t0),t=lb?fgT(lb)[0]:t0,g=t&&grab(t,0);D={t:'move',p,u,el:g&&g[0],c:g&&g[1],was:!!g&&sel.some(s=>s.contains(t)),pre:sel[0],lb};return cap()}
+  if(h==='mv'&&!(cmd(e)||e.shiftKey)&&!(sel.length===1&&fgK(sel[0])==='bar')){const t0=hit(e),lb=stLb(t0),t=lb?fgT(lb)[0]:t0,g=t&&grab(t,0);D={t:'move',p,u,el:g&&g[0],c:g&&g[1],was:!!g&&sel.some(s=>s.contains(t)),pre:sel[0],lb};return cap()}
+  if(h&&sb&&!cmd(e)&&!e.shiftKey&&sel.length===1&&fgK(sel[0])==='bar'){const el=sel[0];D={t:'move',p,u,el,c:el.parentNode,was:true,pre:el};return cap()}
   if(h&&h!=='mv'&&sb&&!cmd(e)){D={t:h==='rot'?'rot':'sc',h,p,u,b:sb};return cap()}
   if(tool==='text'){const t=hit(e),tt=t&&t.closest('text');if(tt){ctx=tt.parentNode;setSel([tt]);edit(tt,t,undefined,0,e)}else if(t&&t.hasAttribute('data-sg-shape')&&stCan(t))stText(t,e);else newText(u);return}
   if(tool!=='sel'){const ln=LNT.test(tool),T=ln&&!e.shiftKey?snapT():undefined,[s,,o]=ln?e.shiftKey?[u,0,null]:lsn(u,e,T):gsn(u,e),q=e.shiftKey?p:toS(s);D={t:tool,p:q,u:toU(q),os:T,sp:o||null,sp0:ln&&o||null};return cap()}
