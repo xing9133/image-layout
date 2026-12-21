@@ -8432,7 +8432,7 @@ function up(ev){if(!D)return;const d=D;D=null;cancelAnimationFrame(edgeR);edgeR=
       let got=memoize(()=>boxed(root,R,d.tch));d.w&&(got=order(got.map(x=>pick(x)[0])));setSel(d.add?[...sel,...got]:got,1);const ps=new Set(sel.map(x=>x.parentNode));ctx=ps.size===1?[...ps][0]:root;refresh()}
     else if(d.bg){const[ob,c]=grab(d.bg,d.w);ctx=c;setSel([ob])}else if(d.add&&d.h)tog(d.h,d.w);else if(!d.add){ctx=root;setSel([])}return hud()}
   if(d.q)create(d.t,toU(d.p),toU(d.q),[d.sp0,d.sp]);else if(d.t==='num'){const u=toU(d.p),r=2.5/U;create('num',{x:u.x-r,y:u.y-r},{x:u.x+r,y:u.y+r})}else hud();d.t==='num'&&setTool('num')}
-function dbl(e){if(CR)return cropOK();if(!root||tool!=='sel'||e.target.closest('.ed'))return;clearTimeout(stT);const t=hit(e),g=t&&t.closest('[data-sci-significance]'),q=g?g.querySelector('text'):t&&t.closest('text');if(g&&q){const label=window.prompt('Edit significance label',q.textContent);if(label!==null&&label.trim()&&label.trim()!==q.textContent){flush();q.textContent=label.trim();why='Edit significance label';commit()}ctx=g.parentNode;setSel([g]);return hud()}if(q)return edit(q,t,undefined,0,e);if(t&&!(cmd(e)||e.shiftKey||e.altKey)&&stDbl(t))return stText(t,e);if(t&&!(cmd(e)||e.shiftKey||e.altKey)&&pmodel(t)){ctx=t.parentNode;setSel([t]);ped=t;hud();msg(PM)}}
+function dbl(e){if(CR)return cropOK();if(!root||tool!=='sel'||e.target.closest('.ed'))return;clearTimeout(stT);const t=hit(e),g=t&&t.closest('[data-sci-significance]'),q=g?g.querySelector('text'):t&&t.closest('text');if(g&&q){ctx=g.parentNode;setSel([g]);edit(q,q,undefined,0,e);if(ed){const d=ed.d;d.onkeydown=ev=>{ev.stopPropagation();if(ev.isComposing||ev.keyCode===229)return;if(ev.key==='Enter'||ev.key==='Escape'){ev.preventDefault();finish(ev.key==='Enter');hud()}};d.onpaste=ev=>{ev.preventDefault();document.execCommand('insertText',false,ev.clipboardData.getData('text/plain').replace(/\s+/g,' '))};const rg=document.createRange();rg.selectNodeContents(d);setRange(rg)}return}if(q)return edit(q,t,undefined,0,e);if(t&&!(cmd(e)||e.shiftKey||e.altKey)&&stDbl(t))return stText(t,e);if(t&&!(cmd(e)||e.shiftKey||e.altKey)&&pmodel(t)){ctx=t.parentNode;setSel([t]);ped=t;hud();msg(PM)}}
 
 // ══ 19 Drawing ════
 // create() turns a drag into a shape in curParent() and attaches connector ends; MK/mark() hold the markers.
@@ -8915,6 +8915,7 @@ function edit(t,h,mrk,sd,P){finish(true);const[r,L]=edSrc(t,h),a=L?L[0]:r,cs=gcs
 // finish(ok): closes the editor; ok writes the text as one Edit text step
 function finish(ok){if(!ed)return;const{t,r,L,d,ks,r0,vis,mrk,sd,pv}=ed,lns=edLines(d);ed=null;cancelAnimationFrame(pvR);sd||d.remove();
   quiet(()=>{pv&&pv.remove();vis==null?t.removeAttribute('visibility'):t.setAttribute('visibility',vis)});
+  const sig=t.closest('[data-sci-significance]');if(sig){const label=d.textContent.trim();if(ok&&label&&label!==t.textContent){t.textContent=label;why='Edit significance label'}ctx=sig.parentNode;setSel([sig]);commit();return hud()}
   if(ok&&JSON.stringify(lns)!==r0){setLines(t,r,L,edMap(ks,lns));noTL(t)}
   if(!t.textContent.trim()){t.remove();if(mrk!=null){flush();pend.length=mrk}setSel([],1)}
   why=why||'Edit text';commit()}
