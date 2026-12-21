@@ -97,6 +97,17 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
   pass('Quick horizontal and vertical 2 mm panel spacing, source preservation and undo');
 
   await page.evaluate(ids=>{ctx=root;setSel(ids.map(byId));view.focus()},[D,F]);
+  // Isolated temporary vector panels in a separate group: real pointer equal-gap drag.
+  const gapFixture=await page.evaluate(()=>{const g=mk('g',{id:uid('g')},root),u=1/(Z*k),p=toU([view.clientWidth*.25,view.clientHeight*.25]);const ids=[0,100,220].map(x=>mk('rect',{id:uid('rect'),x:p.x+x*u,y:p.y,width:60*u,height:40*u,fill:'#777'},g).id);ctx=g;setSel([byId(ids[1])]);commit();return {g:g.id,ids}});
+  const gapState=()=>page.evaluate(ids=>ids.map(id=>{const b=bbox(byId(id));return {x:b.x,w:b.w,y:b.y,h:b.h}}),gapFixture.ids);
+  const moveGap=async(ctrl)=>{const b=await page.locator('#mHud [data-h="mv"]').boundingBox();assert(b);const x=b.x+b.width/2,y=b.y+b.height/2;if(ctrl)await page.keyboard.down('Control');try{await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+8,y,{steps:8});const labels=await page.locator('#mHud [data-layout-gap]').count();await page.mouse.up();return labels}finally{if(ctrl)await page.keyboard.up('Control')}};
+  const gb=await gapState();const labels=await moveGap(false);const ga=await gapState();
+  assert(Math.abs((ga[1].x-ga[0].x-ga[0].w)-(ga[2].x-ga[1].x-ga[1].w))<.001,'equal gap snap');assert(labels>=2);assert.equal(await page.locator('#mHud [data-layout-gap]').count(),0);
+  await page.keyboard.press('Control+z');await page.evaluate(({g,ids})=>{ctx=byId(g);setSel([byId(ids[1])]);view.focus()},gapFixture);
+  await moveGap(true);const gc=await gapState();assert(Math.abs((gc[1].x-gc[0].x-gc[0].w)-(gc[2].x-gc[1].x-gc[1].w))>.001,'Ctrl bypasses equal gap snap');
+  await page.evaluate(({g})=>{byId(g).remove();ctx=root;setSel([]);commit()},gapFixture);
+  pass('Real pointer equal gap snap, live indicators, cleanup and Ctrl bypass');
+  await page.evaluate(ids=>{ctx=root;setSel(ids.map(byId));view.focus()},[D,F]);
   const preScale=await geom();
   await page.keyboard.press('Control+t');
   const handle=await page.locator('#mHud [data-h="se"]').boundingBox();assert(handle);
