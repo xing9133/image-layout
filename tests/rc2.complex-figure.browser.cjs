@@ -120,14 +120,14 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
   }
   pass('Four quick proportional sizing and arrangement commands: aspect ratio, sources, clips, exact gap and undo redo');
   await page.evaluate(ids=>{ctx=root;setSel(ids.map(byId));view.focus()},[D,F]);
-  const calibrationFixture=await page.evaluate(id=>{const i=byId(id).querySelector('image'),old=i.getAttribute(FGC),n=fgAsp(i);i.setAttribute(FGC,fgS([n[0],n[1],.5,.5,'um']));const g=mk('g',{id:uid('bar'),[FGK]:'bar',[FGF]:'url(#'+i.id+')',[FGB]:'1 um h 2',[FGP]:'br 0 0'},root);mk('rect',{id:uid('rect'),fill:'#fff'},g);FG.v++;fgGo(g,1);commit();return {id:g.id,image:i.getAttribute('id'),old}},F);
+  const calibrationFixture=await page.evaluate(id=>{const i=byId(id).querySelector('image'),old=i.getAttribute(FGC),n=fgAsp(i),oldId=i.getAttribute('id');if(!oldId)i.setAttribute('id',uid('calSource'));i.setAttribute(FGC,fgS([n[0],n[1],.5,.5,'um']));const g=mk('g',{id:uid('bar'),[FGK]:'bar',[FGF]:'url(#'+i.id+')',[FGB]:'1 um h 2',[FGP]:'br 0 0'},root);mk('rect',{id:uid('rect'),fill:'#fff'},g);FG.v++;fgGo(g,1);commit();return {id:g.id,image:i.getAttribute('id'),old,oldId}},F);
   const calState=()=>page.evaluate(({id,image:sourceId})=>{const g=byId(id),i=byId(sourceId);return {width:+g.querySelector('rect').getAttribute('width'),expected:fgPer(i,g.parentNode,'h'),cal:g.getAttribute(FGB),source:i.getAttribute(FGC)}},calibrationFixture);
   const calBefore=await calState();
   await page.evaluate(ids=>{ctx=root;setSel(ids.map(byId));view.focus()},[D,F]);
   await page.locator('[data-a="fgMatchH"]').evaluate(e=>e.click());
   const calAfter=await calState();assert(Math.abs(calAfter.width-calAfter.expected)<.001);assert.equal(calAfter.cal,calBefore.cal);assert.equal(calAfter.source,calBefore.source);
   await page.evaluate(()=>view.focus());await page.keyboard.press('Control+z');const calUndo=await calState();assert(Math.abs(calUndo.width-calBefore.width)<.001);
-  await page.evaluate(({id,image:sourceId,old})=>{byId(id).remove();const i=byId(sourceId);old===null?i.removeAttribute(FGC):i.setAttribute(FGC,old);FG.v++;commit()},calibrationFixture);
+  await page.evaluate(({id,image:sourceId,old,oldId})=>{byId(id).remove();const i=byId(sourceId);old===null?i.removeAttribute(FGC):i.setAttribute(FGC,old);if(oldId===null)i.removeAttribute('id');FG.v++;commit()},calibrationFixture);
   pass('Quick panel sizing preserves linked scale bar physical calibration and undo');
   await page.evaluate(ids=>{ctx=root;setSel(ids.map(byId));view.focus()},[D,F]);
   const previewBefore=await geom();
