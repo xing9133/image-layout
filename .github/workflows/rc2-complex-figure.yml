@@ -1,8 +1,9 @@
 name: Complex scientific Figure demonstration
 on:
   push:
-    branches: [desktop-tauri, feature/wb-preview-condition-edit]
+    branches: [desktop-tauri, feature/wb-preview-condition-edit, feature/significance-annotation-drag]
     paths:
+      - app.html
       - tests/rc2.complex-figure.browser.cjs
       - .github/workflows/rc2-complex-figure.yml
   workflow_dispatch:

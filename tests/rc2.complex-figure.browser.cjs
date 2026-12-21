@@ -100,6 +100,47 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
   await page.keyboard.press('Escape');
   pass('Real brain fluorescence and flow panels: pointer proportional scaling, source preservation and undo');
 
+  // Synthetic significance label: exercise actual pointer handles, not direct geometry mutation.
+  await page.evaluate(id=>{ctx=root;setSel([byId(id)]);view.focus()},B);
+  page.once('dialog',d=>d.accept('**'));
+  await page.locator('[data-a="fgSigAdd"]').first().evaluate(e=>e.click());
+  const sigId=await page.evaluate(()=>sel[0].id);
+  const sigState=()=>page.evaluate(id=>{const g=byId(id),a=fgSigGeo(g),t=g.querySelector('text');return {...a,x:Number(t.getAttribute('x')),font:getComputedStyle(t).fontSize,label:t.textContent}},sigId);
+  const dragSig=async(h,dx,dy)=>{const b=await page.locator('#mHud [data-h="'+h+'"]').boundingBox();assert(b,h);const x=b.x+b.width/2,y=b.y+b.height/2;await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y+dy,{steps:12});await page.mouse.up()};
+  const sig0=await sigState();assert.equal(sig0.label,'**');
+  await dragSig('sigL',-18,0);const sig1=await sigState();assert(sig1.l<sig0.l);assert.equal(sig1.r,sig0.r);assert.equal(sig1.font,sig0.font);assert(Math.abs(sig1.x-(sig1.l+sig1.r)/2)<.001);
+  await dragSig('sigR',18,0);const sig2=await sigState();assert(sig2.r>sig1.r);assert.equal(sig2.l,sig1.l);assert.equal(sig2.font,sig0.font);
+  await dragSig('sigH',0,-15);const sig3=await sigState();assert(sig3.y<sig2.y);assert.equal(sig3.b,sig2.b);assert.equal(sig3.font,sig0.font);
+  await page.keyboard.press('Control+z');assert.deepEqual(await sigState(),sig2);
+  await page.keyboard.press('Control+Shift+z');assert.deepEqual(await sigState(),sig3);
+  await page.evaluate(id=>{ctx=root;setSel([byId(id)]);view.focus()},sigId);
+  const sigBox=()=>page.evaluate(id=>{const b=bbox(byId(id));return {x:b.x,y:b.y,w:b.w,h:b.h}},sigId);
+  const pos0=await sigBox();await dragSig('mv',24,12);const pos1=await sigBox();assert(pos1.x>pos0.x);assert(pos1.y>pos0.y);assert(Math.abs(pos1.w-pos0.w)<.001);assert(Math.abs(pos1.h-pos0.h)<.001);
+  await page.keyboard.press('Control+z');const posUndo=await sigBox();assert(Math.abs(posUndo.x-pos0.x)<.001);
+  await page.keyboard.press('Control+Shift+z');assert(Math.abs((await sigBox()).x-pos1.x)<.001);
+  await page.evaluate(()=>setSel([]));
+  const labelPoint=await page.evaluate(id=>{const t=byId(id).querySelector('text'),b=t.getBoundingClientRect();return {x:b.x+b.width/2,y:b.y+b.height/2}},sigId);
+  page.once('dialog',d=>d.accept('P = 0.012'));
+  await page.mouse.dblclick(labelPoint.x,labelPoint.y);
+  assert.equal((await sigState()).label,'P = 0.012');
+  assert.equal((await sigState()).font,sig0.font);
+  const sigSvg=await page.evaluate(()=>svgText());assert(sigSvg.includes('P = 0.012'));assert(sigSvg.includes('data-sci-significance'));
+  pass('Significance bracket: real pointer whole drag, undo redo, double click label edit and vector SVG');
+  // Keep the annotation in the project and verify Ctrl multi-selection with a real pointer.
+  await page.evaluate(id=>{ctx=root;setSel([byId(id)]);view.focus()},sigId);
+  const other=await page.evaluate(id=>{const b=bbox(byId(id));const e=mk('rect',{id:uid('rect'),x:b.x+b.w+4/U,y:b.y,width:3/U,height:3/U,fill:'#555'},root);commit();return e.id},sigId);
+  const otherPoint=await page.evaluate(id=>{const b=byId(id).getBoundingClientRect();return {x:b.x+b.width/2,y:b.y+b.height/2}},other);
+  await page.keyboard.down('Control');await page.mouse.click(otherPoint.x,otherPoint.y);await page.keyboard.up('Control');
+  assert.deepEqual(await page.evaluate(()=>sel.map(e=>e.id).sort()),[sigId,other].sort());
+  const pair=()=>page.evaluate(ids=>ids.map(id=>{const b=bbox(byId(id));return {x:b.x,y:b.y,w:b.w,h:b.h}}),[sigId,other]);
+  const pair0=await pair();await dragSig('mv',16,10);const pair1=await pair();
+  assert(pair1[0].x>pair0[0].x);assert(Math.abs((pair1[0].x-pair0[0].x)-(pair1[1].x-pair0[1].x))<.001);assert(Math.abs((pair1[0].y-pair0[0].y)-(pair1[1].y-pair0[1].y))<.001);
+  await page.keyboard.press('Control+z');
+  await page.evaluate(id=>{byId(id).remove();setSel([]);commit()},other);
+  const savedSig=await sigState();
+  pass('Significance bracket: Ctrl multi-select and real pointer batch translation');
+  pass('Significance bracket: real pointer endpoint and height handles, centred label, protected font, undo and redo');
+
   const project=await save(page,()=>page.locator('[data-a="sciSaveProject"]').first().evaluate(e=>e.click()),'Complex_Figure.figure.json'),doc=JSON.parse(project);
   assert.equal(doc.untrackedImageCount,0);for(const f of [wbFile,brain,ihc,flow,bar,...channels])assert(doc.sources.some(s=>s.sha256===sha(f.buffer)),f.name);
   const svg=await page.evaluate(()=>svgText());await fs.writeFile(path.join(out,'Complex_Figure.svg'),svg);
@@ -129,6 +170,7 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
 
   await page.reload();const [chooser]=await Promise.all([page.waitForEvent('filechooser'),page.locator('[data-a="sciOpenProject"]').first().evaluate(e=>e.click())]);await chooser.setFiles({name:'Complex_Figure.figure.json',mimeType:'application/json',buffer:project});await page.waitForFunction(()=>root.querySelectorAll('image').length===11);
   assert.equal(await page.evaluate(()=>root.querySelectorAll('[data-sci-workspace]').length),6);assert.deepEqual(errors,[]);
+  assert.deepEqual(await sigState(),savedSig);pass('Significance bracket geometry, text and font survive project reopen');
   report.status='success';pass('Editable Figure project, PNG 300 DPI, TIFF 600 DPI, SVG and project reopen');
  }catch(e){report.status='failure';report.failure=String(e.stack||e);await page.screenshot({path:path.join(out,'failure.png')}).catch(()=>{});throw e}
  finally{report.errors=errors;await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));await browser.close()}
