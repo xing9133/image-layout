@@ -141,7 +141,7 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
   const duplicate=await page.evaluate(()=>sel[0].id);assert.notEqual(duplicate,sigId);
   await page.evaluate(ids=>{setSel(ids.map(byId));A.fgSigStack();A.fgSigStyle()},[sigId,duplicate]);
   const stacked=await page.evaluate(ids=>ids.map(id=>{const b=bbox(byId(id));return {x:b.x,y:b.y,w:b.w,h:b.h}}),[sigId,duplicate]);
-  assert(stacked[0].y+stacked[0].h<=stacked[1].y+.001||stacked[1].y+stacked[1].h<=stacked[0].y+.001,'stacked brackets must not overlap vertically');
+  const gapMm=await page.evaluate(()=>2/U);assert(Math.max(stacked[1].y-stacked[0].y-stacked[0].h,stacked[0].y-stacked[1].y-stacked[1].h)>=gapMm-.001,'stacked brackets must retain 2 mm clearance');
   const styleState=()=>page.evaluate(ids=>ids.map(id=>{const g=byId(id);return [g.querySelector('path').getAttribute('style'),g.querySelector('text').getAttribute('style')]}),[sigId,duplicate]);
   const beforeStyle=await styleState();
   await page.locator('dialog [data-k="font"]').evaluate(e=>{e.value='18';e.dispatchEvent(new Event('input',{bubbles:true}))});
@@ -155,7 +155,13 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
   pass('Significance UX: duplicate, arrange, batch style preview, cancel, apply and undo');
   const snapCheck=await page.evaluate(id=>{const g=byId(id),a=fgSigGeo(g),m=ctm(g),q=m.transformPoint({x:a.l,y:a.b}),p=g.parentNode,inv=ctm(p).inverse(),c=inv.transformPoint(q),w=fgL(p,2),h=fgL(p,8),e=mk('rect',{id:uid('rect'),x:c.x-w/2,y:c.y+fgL(p,2),width:w,height:h,fill:'#555'},p);try{const dx=fgL(g,.2),actual=fgSigSnap(g,a.l+dx,a.b);return {actual,expected:a.l,offset:dx}}finally{e.remove()}},sigId);
   assert(Math.abs(snapCheck.actual-snapCheck.expected)<.001,'nearby vector bar center must attract endpoint');
-  pass('Significance UX: vertical non-overlap and vector bar center snap');
+  await page.evaluate(id=>{ctx=root;setSel([byId(id)]);view.focus()},sigId);
+  const alt0=await sigState();
+  await page.keyboard.down('Alt');try{await dragSig('sigL',-12,0)}finally{await page.keyboard.up('Alt')}
+  const alt1=await sigState();assert(alt1.l<alt0.l);assert.equal(alt1.r,alt0.r);
+  await page.keyboard.press('Control+z');assert.deepEqual(await sigState(),alt0);
+  pass('Significance UX: 2 mm clearance, vector bar center snap and Alt pointer drag');
+
   const savedSig=await sigState();
   pass('Significance bracket: Ctrl multi-select and real pointer batch translation');
   pass('Significance bracket: real pointer endpoint and height handles, centred label, protected font, undo and redo');
