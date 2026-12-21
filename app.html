@@ -8713,14 +8713,12 @@ function stPick(f){
     setSel([f]);
   },280);
 }
-// stWith(a): a plus the texts inside its shapes, so Delete, Copy and the z-order take them along
+// Include dependent FigKit decorations when every source is included. Keep the
+// original object hierarchy (never duplicate a child of an already selected group).
 function stWith(a){
-  if(!fgAll().some(f=>fgK(f)==='stext'))return a;
-  const o=[...a];
-  for(const e of a){
-    const f=e.localName&&stOf(e);
-    if(f&&!o.some(x=>x.contains(f)))o.push(f);
-  }
+  const links=fgAll(),o=[...a],inside=e=>o.some(x=>x===e||x.contains(e));
+  let changed=true;
+  while(changed){changed=false;for(const f of links){if(inside(f))continue;const targets=fgT(f);if(targets.length&&targets.every(t=>t&&inside(t))){o.push(f);changed=true}}}
   return o;
 }
 // stText(e,ev): edits the text inside shape e, adding it first; typing nothing leaves no text
@@ -10832,7 +10830,7 @@ function refs(ns){const seen=new Set();
   for(let q=ns;q.length;){const x=q.map(n=>new XMLSerializer().serializeToString(n)).join('');q=[];
     for(const[,i,j]of x.matchAll(/url\(\s*['"]?#([^'")\s]+)|href="#([^"]+)"/g)){const r=byId(i||j);r&&!seen.has(r)&&(seen.add(r),q.push(r))}}
   const a=[...seen];return a.filter(r=>!a.some(o=>o!==r&&o.contains(r)))}
-const deps=ns=>refs(ns).map(r=>r.cloneNode(true));
+const deps=ns=>refs(ns).filter(r=>!ns.some(n=>n===r||n.contains(r))).map(r=>r.cloneNode(true));
 function aiSwap(s,t){const els=t.els.filter(e=>root.contains(e));if(!els.length)return msg('The selected objects are gone; use Insert copy instead');
   const par=els[0].parentNode;let nx=els[0].nextSibling;while(nx&&els.includes(nx))nx=nx.nextSibling;
   once(()=>{for(const e of els){e.contains(ctx)&&(ctx=e.parentNode);e.remove()}
