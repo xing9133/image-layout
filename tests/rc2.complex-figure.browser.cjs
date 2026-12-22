@@ -51,6 +51,7 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
   await p.locator('#gap').fill('1.5');await p.locator('#headerGap').fill('1');const compact=await boxes();assert.equal(compact.length,4);
   for(let i=1;i<4;i++)assert(Math.abs(compact[i].x-compact[i-1].x-compact[i-1].w-1.5)<.01);
   await p.locator('#headerGap').fill('');const legacy=await boxes();assert(legacy[0].y>compact[0].y+8);await p.locator('#headerGap').fill('1');
+  assert((await p.locator('#preview svg').boundingBox()).width>850,'wide matrix preview should use available screen space');
   await p.screenshot({path:path.join(guide,'02_fluorescence_matrix.png'),animations:'disabled'});
   const C=await addMatrix(await saveMatrix(),'fluorescence');pass('C: real 16-bit merge, adjustable horizontal gap and compact header');
   await build('if',['Brain IBA1'],[brain],'D',85,'1.5');await p.locator('#editCell').selectOption(JSON.stringify(['Public','Brain IBA1']));await roi({x:700,y:400,w:1200,h:1000});await p.locator('#applyRoi').click();
