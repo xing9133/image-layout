@@ -264,9 +264,9 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
   await page.waitForFunction(()=>root.querySelectorAll('image').length===11);
   assert.equal(await page.evaluate(()=>root.querySelectorAll('[data-sci-workspace]').length),6);
   assert.deepEqual(await sigState(),savedSig);
-  const restored=JSON.parse(await save(page,()=>page.evaluate(()=>A.sciSaveProject())));
-  assert.equal(restored.untrackedImageCount,0);assert.equal(restored.sources.length,doc.sources.length);
-  for(const expected of doc.sources){const actual=restored.sources.find(s=>s.id===expected.id);assert(actual,expected.name);for(const k of ['name','mime','modified','sha256','data'])assert.equal(actual[k],expected[k],expected.name+' '+k)}
+  const recoveredProject=JSON.parse(await save(page,()=>page.evaluate(()=>A.sciSaveProject())));
+  assert.equal(recoveredProject.untrackedImageCount,0);assert.equal(recoveredProject.sources.length,doc.sources.length);
+  for(const expected of doc.sources){const actual=recoveredProject.sources.find(s=>s.id===expected.id);assert(actual,expected.name);for(const k of ['name','mime','modified','sha256','data'])assert.equal(actual[k],expected[k],expected.name+' '+k)}
   report.recovery={linkedOriginals:rec.sources,sourceBytes:rec.sourceBytes,byteIdentical:true,editablePanels:6};
   await page.screenshot({path:path.join(out,'Stage59_Recovered_Editor.png')});
   pass('Stage 5.9 reload recovery preserves all original source bytes, six panels and significance geometry');
