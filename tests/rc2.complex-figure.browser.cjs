@@ -255,6 +255,21 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
   assert.deepEqual(svgCheck,{parseError:false,images:11,embedded:true,missingClip:0,uniqueIds:true});
   pass('RC2.6 PNG physical DPI and standalone SVG embedded images, unique IDs and clip references');
 
+  // Browser recovery must survive a fresh renderer, not merely persist display pixels.
+  await page.evaluate(async()=>{await RDB;opts.auto=true;asOk=true;DI='stage59-complex-real';asNow(1);await rdQ});
+  const rec=await page.evaluate(async()=>{const r=await rdb('readonly',s=>s.get('stage59-complex-real')),m=rlR().find(x=>x.id==='stage59-complex-real');return {sources:r?.sources?.length,index:!!m,sourceBytes:r?.sources?.reduce((n,s)=>n+s.file.size,0)}});
+  assert.equal(rec.sources,doc.sources.length);assert(rec.index);
+  await page.reload();await page.waitForFunction(()=>typeof root!=='undefined'&&root&&typeof rdOpen==='function');
+  await page.evaluate(async()=>{await rdQ;await rdOpen('stage59-complex-real')});
+  await page.waitForFunction(()=>root.querySelectorAll('image').length===11);
+  assert.equal(await page.evaluate(()=>root.querySelectorAll('[data-sci-workspace]').length),6);
+  assert.deepEqual(await sigState(),savedSig);
+  const restored=JSON.parse(await save(page,()=>page.evaluate(()=>A.sciSaveProject())));
+  assert.equal(restored.untrackedImageCount,0);assert.equal(restored.sources.length,doc.sources.length);
+  for(const expected of doc.sources){const actual=restored.sources.find(s=>s.id===expected.id);assert(actual,expected.name);for(const k of ['name','mime','modified','sha256','data'])assert.equal(actual[k],expected[k],expected.name+' '+k)}
+  report.recovery={linkedOriginals:rec.sources,sourceBytes:rec.sourceBytes,byteIdentical:true,editablePanels:6};
+  await page.screenshot({path:path.join(out,'Stage59_Recovered_Editor.png')});
+  pass('Stage 5.9 reload recovery preserves all original source bytes, six panels and significance geometry');
   await page.reload();const [chooser]=await Promise.all([page.waitForEvent('filechooser'),page.locator('[data-a="sciOpenProject"]').first().evaluate(e=>e.click())]);await chooser.setFiles({name:'Complex_Figure.figure.json',mimeType:'application/json',buffer:project});await page.waitForFunction(()=>root.querySelectorAll('image').length===11);
   assert.equal(await page.evaluate(()=>root.querySelectorAll('[data-sci-workspace]').length),6);assert.deepEqual(errors,[]);
   assert.deepEqual(await sigState(),savedSig);pass('Significance bracket geometry, text and font survive project reopen');

@@ -10602,6 +10602,7 @@ function tabShow(i){
   stage.insertBefore(root,$('mGW'));
   ghostSync();
   dv++;
+  if(t.recoveryCleared){DI=null;asV=dv;}
   svn++;
   lkV++;
   mo=new MutationObserver(records=>add(pend,records));
@@ -11248,23 +11249,38 @@ const RDB=idbO('sgDocs','d',{keyPath:'id'}),
   rlS=()=>ls('sgDocs',JSON.stringify(RL)),rlR=()=>{try{return JSON.parse(ls('sgDocs')||'[]')}catch(_){return[]}};
 // RL: Open recent's list; DI: the open document's entry; FD/FDh: the folder handle, writable/stored; asT: timer;
 // asV: dv last stored; asMs: last serialising time; asOk: IndexedDB works; asN: snapshot number; asP: writes in flight
-let RL=rlR(),DI=null,FD=null,FDh=null,asT=0,asV=-1,asMs=0,asOk=0,asN=0,asP=0,rdQ=Promise.resolve();RDB.then(d=>{asOk=!!d;rdL()});
-const asQ=()=>{clearTimeout(asT);asT=setTimeout(()=>(window.requestIdleCallback||setTimeout)(()=>asNow()),asMs>50?1e4:2e3)};
+let RL=rlR(),DI=null,FD=null,FDh=null,asT=0,asV=-1,asMs=0,asOk=0,asN=0,asP=0,rdQ=Promise.resolve(),asEpoch=0,asClearing=false;
+const asLatest=new Map(),asRaw=new Set();
+RDB.then(d=>{asOk=!!d;rdL()});
+// Capture only sources referenced by this document (including derived and replaced originals).
+function rdSourceIds(doc){return [...new Set([...doc.querySelectorAll('[data-sci-source]')].flatMap(sciSourceIds))]}
+function rdSources(doc){const ids=rdSourceIds(doc),sources=ids.flatMap(id=>{const file=sciOriginals.get(id);return file instanceof File?[{id,file}]:[]});return {sources,missing:ids.length-sources.length}}
+const asQ=()=>{clearTimeout(asT);if(asClearing)return;const epoch=asEpoch;asT=setTimeout(()=>(window.requestIdleCallback||setTimeout)(()=>{if(epoch===asEpoch&&!asClearing)asNow()}),asMs>50?1e4:2e3)};
 // rlPut(m): adds or updates entry m, dropping the oldest past 10 or 200 MB (never the open one)
 function rlPut(m){const kp=[],dr=[];let b=0;for(const x of[m,...rlR().filter(x=>x.id!==m.id)])x.id===DI||kp.length<10&&b+(x.b||0)<=2e8?(kp.push(x),b+=x.b||0):dr.push(x);RL=kp;rlS();dr.length&&rdb('readwrite',s=>dr.forEach(x=>s.delete(x.id)))}
-function asNow(f,raw){clearTimeout(asT);asT=0;if(pdfLink?.workspace)return;const b=asOk&&opts.auto;if(!root||!b&&!FDh)return;if(ed||D||G||cpS||CR||AD)return asT=setTimeout(()=>asNow(f,raw),1e3);if(!f&&asV===dv||!f&&!DI&&!undos.length)return;
-  const t0=performance.now(),txt=svgRaw(),m={id:DI||(DI='d'+Date.now().toString(36)),n:name,t:Date.now(),s:txt.length,e:nOb(),u:dirty},r={id:m.id,g:gl.map(x=>({...x})),v:vwGet(),h:typeof FileSystemHandle!='undefined'&&fh||null};asMs=performance.now()-t0;asV=dv;fdW(m,txt);if(!b)return;asP++;const n=++asN,
-    lu=()=>rlPut(m),go=async()=>{try{if(n<asN)return;r.z=raw?txt:await gz(txt);if(n<asN)return;m.b=r.z.byteLength??r.z.length*2;const saved=await rdb('readwrite',s=>s.put(r))||(r.h=null,await rdb('readwrite',s=>s.put(r)));if(saved)lu();else if(n===asN){asV=-1;msg('Auto-save failed. Save a project file to protect your work.')}}finally{asP--}};
-  raw?go():rdQ=rdQ.then(go)}
+function asNow(f,raw){clearTimeout(asT);asT=0;if(asClearing||pdfLink?.workspace)return;const b=asOk&&opts.auto;if(!root||!b&&!FDh)return;if(ed||D||G||cpS||CR||AD)return asT=setTimeout(()=>asNow(f,raw),1e3);if(!f&&asV===dv||!f&&!DI&&!undos.length)return;
+  const t0=performance.now(),txt=svgRaw(),m={id:DI||(DI='d'+Date.now().toString(36)),n:name,t:Date.now(),s:txt.length,e:nOb(),u:dirty},r={id:m.id,t:m.t,g:gl.map(x=>({...x})),v:vwGet(),h:typeof FileSystemHandle!='undefined'&&fh||null};asV=dv;fdW(m,txt);if(!b){asMs=performance.now()-t0;return}
+  const {sources,missing}=rdSources(root);r.sources=sources;m.o=sources.length;m.missing=missing;
+  asMs=performance.now()-t0;asP++;const n=++asN;asLatest.set(m.id,n);
+  const current=()=>asLatest.get(m.id)===n,go=async()=>{try{if(!current())return;r.z=raw?txt:await gz(txt);if(!current())return;m.b=(r.z.byteLength??r.z.length*2)+sources.reduce((sum,x)=>sum+x.file.size,0);
+      const saved=await rdb('readwrite',s=>s.put(r))||(r.h=null,current()&&await rdb('readwrite',s=>s.put(r)));if(saved){if(current())rlPut(m)}else if(current()){if(DI===m.id)asV=-1;msg(LNG==='zh'?'自动保存失败，请立即另存 Figure 工程保护原始资料。':'Auto-save failed. Save a project file to protect your work.')}}finally{asP--;if(current())asLatest.delete(m.id)}};
+  if(raw){const p=go();asRaw.add(p);p.finally(()=>asRaw.delete(p))}else rdQ=rdQ.then(go,go)}
 async function rdOpen(id){if(id===DI)return msg('That file is already open');const ot=TABS.findIndex((t,i)=>i!==TI&&t.DI===id);if(ot>=0)return tabGo(ot);RL=rlR();const m=RL.find(x=>x.id===id),r=m&&await rdb('readonly',s=>s.get(id));
   if(!r){RL=RL.filter(x=>x.id!==id);rlS();return msg('That copy is no longer kept in this browser')}if(!tabFresh())return;
   try{const s=await ungz(r.z);await bzOn(s,`Opening ${m.n}…`);load(s,m.n)}catch(e){tabBack();return msg(`Cannot open ${m.n}: ${e.message}`)}finally{bzOff()}
-  DI=id;asV=dv;dirty=!!m.u;gl=r.g||[];fh=r.h||null;vwSet(r.v);RL=[m,...RL.filter(x=>x!==m)];rlS();bar();hud();msg(`Opened ${m.n} from Open recent`+(m.u?', with its unsaved changes':''))}
+  const wanted=new Set(rdSourceIds(root));for(const src of Array.isArray(r.sources)?r.sources:[]){if(src&&wanted.has(src.id)&&src.file instanceof File)sciOriginals.set(src.id,src.file)}
+  const missing=[...wanted].filter(id=>!sciOriginals.has(id)).length;
+  DI=id;asV=dv;dirty=!!m.u;gl=r.g||[];fh=r.h||null;vwSet(r.v);RL=[m,...RL.filter(x=>x!==m)];rlS();bar();hud();
+  msg(missing?(LNG==='zh'?'已恢复画布，但缺少 '+missing+' 个原始文件，请从完整 Figure 工程恢复。':'Canvas recovered, but '+missing+' original source(s) are missing. Open a full Figure project.'):LNG==='zh'?'已从最近文件恢复 '+m.n+(wanted.size?'，包含关联原始文件':''):`Opened ${m.n} from Open recent`+(wanted.size?', with linked originals':'')+(m.u?', with its unsaved changes':''))}
 function rdL(){RL=rlR();const o=RL.map(m=>{const b=el('button',m.id===DI?'on':0);b.append(el('span',0,(m.u?'• ':'')+m.n),el('kbd',0,rdW(m.t)));b.dataset.r=m.id;
-    b.title=[LNG==='zh'?'浏览器 SVG 恢复副本；原始实验图像请另存完整工程':'Browser SVG recovery copy; save a full project to archive original images',m.u&&'Unsaved changes',(m.s/1048576).toFixed(1)+' MB',(m.e||0).toLocaleString('en-US')+' objects',new Date(m.t).toLocaleString('en-US')].filter(Boolean).join(' · ');return b});
+    b.title=[LNG==='zh'?'浏览器恢复副本；关联原件 '+(m.o||0)+'，仍请另存完整工程归档':'Browser recovery copy; '+(m.o||0)+' linked original(s); save a full project for archival',m.missing&&(LNG==='zh'?'缺失原件 '+m.missing:m.missing+' missing original(s)'),m.u&&'Unsaved changes',(m.s/1048576).toFixed(1)+' MB',(m.e||0).toLocaleString('en-US')+' objects',new Date(m.t).toLocaleString('en-US')].filter(Boolean).join(' · ');return b});
   const kb=el('button',0,'Kept in this browser…');kb.dataset.a='kept';kb.title='Where the copies and chats are kept, and how to save them as files';
   $('mRm').replaceChildren(...(o.length?[...o,el('hr'),kb,Object.assign(el('button',0,'Clear list'),{onclick:rdClr})]:[Object.assign(el('button',0,asOk?'No recent files yet':'Not available in this browser'),{disabled:true}),el('hr'),kb]))}
-async function rdClr(){if(!await cfm('Clear Open recent? The copies kept in this browser are deleted.','Clear'))return;clearTimeout(asT);asT=0;await rdQ;if(!await rdb('readwrite',s=>s.clear()))return msg(LNG==='zh'?'清除浏览器恢复副本失败，请重试。':'Could not clear browser recovery copies. Please try again.');RL=[];rlS();DI=null;asV=-1;msg('Cleared Open recent')}
+async function rdClr(){if(asClearing||!await cfm(LNG==='zh'?'清除最近文件？浏览器恢复副本及其中的关联原件将被删除。':'Clear Open recent? The copies kept in this browser and their linked originals are deleted.',LNG==='zh'?'清除':'Clear'))return;
+  asClearing=true;asEpoch++;clearTimeout(asT);asT=0;
+  try{await rdQ;await Promise.allSettled([...asRaw]);if(!await rdb('readwrite',s=>s.clear()))return msg(LNG==='zh'?'清除浏览器恢复副本失败，请重试。':'Could not clear browser recovery copies. Please try again.');
+    try{localStorage.removeItem('sgDocCrash')}catch(_){}RL=[];rlS();DI=null;asV=dv;for(const t of TABS){t.DI=null;t.recoveryCleared=true}rdL();msg(LNG==='zh'?'已清除最近文件恢复记录':'Cleared Open recent')
+  }finally{asClearing=false}}
 // ══ 41 Kept in this browser ════
 // zipB writes a stored zip (CRC32 table in CRC).
 const CRC=(()=>{const t=new Int32Array(256);for(let n=0;n<256;n++){let c=n;for(let j=0;j<8;j++)c=c&1?0xEDB88320^c>>>1:c>>>1;t[n]=c}return t})(),
@@ -11303,11 +11319,15 @@ async function fdSet(){if(!FDOK)return;const go=h=>{FD=FDh=h;fdM=0;fdUI();(DI||u
   fdb('readwrite',s=>s.put(h,'d'));go(h);msg(`Auto-save to “${h.name}”: the open file is written there as you work`)}
 fdUI();FDOK&&fdb('readonly',s=>s.get('d')).then(async h=>{if(!h)return;FDh=h;try{(await h.queryPermission({mode:'readwrite'}))==='granted'&&(FD=h)}catch(_){}fdUI()});
 $('mRc').onpointerenter=rdL;$('mRc').firstChild.addEventListener('click',rdL);$('mRm').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');b&&rdOpen(b.dataset.r)});
-document.addEventListener('visibilitychange',()=>document.hidden&&asNow());addEventListener('pagehide',()=>{if(pdfLink?.workspace)return;if(asV===dv&&!asP||!root||!asOk||!opts.auto||ed||D||G||cpS||CR||AD)return;const id=DI||(DI='d'+Date.now().toString(36)),txt=svgRaw();
-  txt.length<2e6&&ls('sgDocCrash',JSON.stringify({m:{id,n:name,t:Date.now(),s:txt.length,e:nOb(),u:dirty,b:txt.length*2},g:gl,v:vwGet(),txt}));asNow(1,1)});
+document.addEventListener('visibilitychange',()=>document.hidden&&asNow());addEventListener('pagehide',()=>{if(asClearing||pdfLink?.workspace)return;if(asV===dv&&!asP||!root||!asOk||!opts.auto||ed||D||G||cpS||CR||AD)return;const id=DI||(DI='d'+Date.now().toString(36)),txt=svgRaw();
+  // localStorage cannot store original Files atomically; never overwrite an original-rich IDB snapshot with SVG alone.
+  if(!rdSourceIds(root).length&&txt.length<2e6)ls('sgDocCrash',JSON.stringify({m:{id,n:name,t:Date.now(),s:txt.length,e:nOb(),u:dirty,b:txt.length*2},g:gl,v:vwGet(),txt}));asNow(1,1)});
 (c=>{if(!c)return;const no=()=>{try{localStorage.removeItem('sgDocCrash')}catch(_){}};try{c=JSON.parse(c)}catch(_){return no()}
-  if(!c||!c.m||!c.m.id||typeof c.txt!=='string')return no(); // a backup this version didn't write: drop it rather than stop the startup
-  rlPut(c.m);rdb('readwrite',s=>s.put({id:c.m.id,z:c.txt,g:c.g||[],v:c.v,h:null})).then(k=>k&&no())})(ls('sgDocCrash'));
+  if(!c||!c.m||!c.m.id||typeof c.txt!=='string')return no();
+  rdQ=rdQ.then(async()=>{const existing=await rdb('readonly',s=>s.get(c.m.id)),entry=rlR().find(x=>x.id===c.m.id);
+    if(existing&&((existing.t||entry?.t||0)>=c.m.t||existing.sources?.length))return no();
+    if(await rdb('readwrite',s=>s.put({id:c.m.id,t:c.m.t,z:c.txt,g:c.g||[],v:c.v,h:null,sources:[]}))){rlPut(c.m);no()}
+  })})(ls('sgDocCrash'));
 // ══ 43 Save ════
 // fh keeps the save picker's handle so later saves write back; without the API it downloads.
 let fh=null;const saveSvg=async()=>{const b=new Blob([svgText()],{type:'image/svg+xml'}),n=outName('.svg');
