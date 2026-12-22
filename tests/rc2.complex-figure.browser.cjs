@@ -4,6 +4,7 @@ const dir='/tmp/complex-figure',out=path.join(dir,'output'),url='http://127.0.0.
 const sha=b=>createHash('sha256').update(b).digest('hex');
 (async()=>{
  await fs.mkdir(out,{recursive:true});
+ const guide=path.join(out,'guide');await fs.mkdir(guide,{recursive:true});
  const read=async(name,type)=>({name,mimeType:type,buffer:await fs.readFile(path.join(dir,name))});
  const wbFile=await read('Western_blot_example.tif','image/tiff'),brain=await read('Brain_IBA1.jpg','image/jpeg'),ihc=await read('CD68_IHC.jpg','image/jpeg'),flow=await read('Flow_CD45.png','image/png'),meta=JSON.parse(await fs.readFile(path.join(dir,'microscopy.json'),'utf8'));
  const channels=await Promise.all(meta.names.map(n=>read(n,'image/tiff')));
@@ -38,6 +39,7 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
   await wb.locator('#figWidth').fill('100');await wb.locator('#gap').fill('3');await wb.locator('#labelPlacement').selectOption('side');
   for(let i=0;i<3;i++){if(i)await wb.locator('#duplicateCrop').click();await wb.locator('#protein').fill('ROI '+(i+1));await wb.locator('#cy').fill(String([95,175,280][i]));await wb.locator('#cy').dispatchEvent('change')}
   page.once('dialog',d=>d.accept());await wb.locator('#sharedHeader').check();await wb.locator('#preview svg[data-wb-shared-header="1"]').waitFor();
+  await page.screenshot({path:path.join(guide,'01_wb_workspace.png'),animations:'disabled'});
   await wb.locator('#export').click();await page.waitForFunction(()=>document.querySelector('#wbWorkspace').hidden&&root.querySelectorAll('image[data-sci-source^="wb-"]').length===3);
   const A=await page.evaluate(()=>root.querySelector('[data-sci-workspace="wb"]').id);pass('A: three fixed WB crops from visible signal rows, shared lane labels and linked borders');
   await build('prism',['Demo statistics'],[bar],'B',65,'1.5');const B=await addMatrix(await saveMatrix(),'bar');pass('B: editable vector bars, error bars and axis text');
@@ -49,10 +51,12 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
   await p.locator('#gap').fill('1.5');await p.locator('#headerGap').fill('1');const compact=await boxes();assert.equal(compact.length,4);
   for(let i=1;i<4;i++)assert(Math.abs(compact[i].x-compact[i-1].x-compact[i-1].w-1.5)<.01);
   await p.locator('#headerGap').fill('');const legacy=await boxes();assert(legacy[0].y>compact[0].y+8);await p.locator('#headerGap').fill('1');
+  await p.screenshot({path:path.join(guide,'02_fluorescence_matrix.png'),animations:'disabled'});
   const C=await addMatrix(await saveMatrix(),'fluorescence');pass('C: real 16-bit merge, adjustable horizontal gap and compact header');
   await build('if',['Brain IBA1'],[brain],'D',85,'1.5');await p.locator('#editCell').selectOption(JSON.stringify(['Public','Brain IBA1']));await roi({x:700,y:400,w:1200,h:1000});await p.locator('#applyRoi').click();
   const D=await addMatrix(await saveMatrix(),'brain');pass('D: real brain tissue cropped ROI');
   await build('ihc',['CD68 overview','Detail (crop)'],[ihc],'F',170,'1.3333333333');await p.locator('#editCell').selectOption(JSON.stringify(['Public','CD68 overview']));await roi({x:400,y:350,w:600,h:500});await p.locator('#insetTarget').selectOption(JSON.stringify(['Public','Detail (crop)']));await p.locator('#makeInset').click();await p.locator('#preview [data-matrix-inset-of]').waitFor({state:'attached'});
+  await p.screenshot({path:path.join(guide,'03_ihc_inset.png'),animations:'disabled'});
   const E=await addMatrix(await saveMatrix(),'ihc');pass('F: real CD68 overview, linked crop and connectors');
   await build('flow',['CD45 / SSC'],[flow],'E',85,'1.5');const F=await addMatrix(await saveMatrix(),'flow');pass('E: actual public flow cytometry raster plot');
   const ids=[A,B,C,D,E,F];
@@ -268,7 +272,9 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
   assert.equal(recoveredProject.untrackedImageCount,0);assert.equal(recoveredProject.sources.length,doc.sources.length);
   for(const expected of doc.sources){const actual=recoveredProject.sources.find(s=>s.id===expected.id);assert(actual,expected.name);for(const k of ['name','mime','modified','sha256','data'])assert.equal(actual[k],expected[k],expected.name+' '+k)}
   report.recovery={linkedOriginals:rec.sources,sourceBytes:rec.sourceBytes,byteIdentical:true,editablePanels:6};
-  await page.screenshot({path:path.join(out,'Stage59_Recovered_Editor.png')});
+  await page.evaluate(()=>{lgSet('zh');ctx=root;setSel([])});
+  await page.screenshot({path:path.join(guide,'04_recovered_editor.png'),animations:'disabled'});
+  await page.evaluate(()=>lgSet('en'));
   pass('Stage 5.9 reload recovery preserves all original source bytes, six panels and significance geometry');
   await page.reload();const [chooser]=await Promise.all([page.waitForEvent('filechooser'),page.locator('[data-a="sciOpenProject"]').first().evaluate(e=>e.click())]);await chooser.setFiles({name:'Complex_Figure.figure.json',mimeType:'application/json',buffer:project});await page.waitForFunction(()=>root.querySelectorAll('image').length===11);
   assert.equal(await page.evaluate(()=>root.querySelectorAll('[data-sci-workspace]').length),6);assert.deepEqual(errors,[]);
