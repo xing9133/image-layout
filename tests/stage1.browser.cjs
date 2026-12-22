@@ -45,6 +45,11 @@ const fs=require('node:fs/promises'),assert=require('node:assert/strict'),{creat
  assert.deepEqual(errors,[]);
  await page.locator('#duplicateCrop').click();assert.equal(await page.locator('#fileList .file').count(),3);await page.locator('#axisLock').selectOption('x');const x0=await page.locator('#cx').inputValue();await page.locator('#canvas').focus();await page.keyboard.press('ArrowRight');assert.equal(await page.locator('#cx').inputValue(),x0);await page.locator('#syncAxis').selectOption('y');await page.locator('#syncPosition').click();console.log('PASS WB browser import, original-byte roundtrip, editable SVG export, duplicate crop and axis lock');
  await page.goto('http://127.0.0.1:8765/app.html');
+ assert.equal(await page.locator('#mBrand svg').getAttribute('aria-label'),'Image Layout');
+ assert(await page.locator('a[href="https://github.com/xing9133/image-layout"]').count()>0);
+ assert.match(await page.title(),/Image Layout/);
+ assert.equal(await page.locator('#mBrand').getAttribute('data-upstream-version'),'v1.10.0');
+
  // First-run What's New modal opens after a short delay; dismiss it through its real UI.
  await page.waitForTimeout(600);assert.equal(await page.locator('#mWn[open]').count(),0);
  await page.locator('[data-a="news"]').first().evaluate(e=>e.click());await page.locator('#mWn[open]').waitFor({state:'visible'});await page.locator('#mWnOk').click();await page.locator('#mWn[open]').waitFor({state:'hidden'});
@@ -198,6 +203,38 @@ const fs=require('node:fs/promises'),assert=require('node:assert/strict'),{creat
  await page.locator('[data-a="sciTools"]').evaluate(e=>e.click());await page.locator('[data-sci-tab="check"]').click();await page.locator('#sciCheckSimilarity').uncheck();await page.locator('#sciCheckFont').selectOption('Arial');await page.locator('#sciCheckDpi').selectOption('600');await page.locator('#sciCheckPt').fill('8');await page.locator('#sciRun').click();await page.waitForFunction(()=>!document.querySelector('#sciReportSave').disabled);const [qcDl]=await Promise.all([page.waitForEvent('download'),page.locator('#sciReportSave').click()]);const qc=JSON.parse(await fs.readFile(await qcDl.path(),'utf8'));assert.equal(qc.preferredFont,'Arial');assert(qc.checks.find(r=>r.t.includes('Preferred font')).d.includes('QC font fixture'));assert(qc.checks.find(r=>r.t.includes('Scale bar records')).d.includes('1 issue(s)'));
  await page.locator('[data-sci-tab="preset"]').click();await page.locator('#sciWidth').fill('170');await page.locator('#sciHeight').fill('100');await page.locator('#sciPresetName').fill('User QC fixture');await page.locator('#sciSavePreset').click();const preset=await page.locator('#sciPreset').inputValue();assert(preset.startsWith('saved:'));await page.locator('[data-sci-tab="check"]').click();await page.locator('#sciCheckDpi').selectOption('300');await page.locator('#sciCheckPt').fill('6');await page.locator('#sciCheckFont').selectOption('');await page.locator('[data-sci-tab="preset"]').click();await page.locator('#sciPreset').selectOption('custom');await page.locator('#sciPreset').selectOption(preset);assert.equal(await page.locator('#sciWidth').inputValue(),'170');await page.locator('[data-sci-tab="check"]').click();assert.equal(await page.locator('#sciCheckDpi').inputValue(),'600');assert.equal(await page.locator('#sciCheckPt').inputValue(),'8');assert.equal(await page.locator('#sciCheckFont').inputValue(),'Arial');await page.locator('[data-sci-tab="preset"]').click();await page.locator('#sciDeletePreset').click();assert.equal(await page.locator('#sciPreset').inputValue(),'custom');await page.locator('#sciClose').click();assert.deepEqual(errors,[]);
  console.log('PASS Stage 4.3/4.4 font and scale metadata warnings, saved QC preset and deletion');
- await page.locator('[data-a="wbStudio"]').evaluate(e=>e.click());const frame=page.frameLocator('#wbFrame');await frame.locator('#files').setInputFiles({name:'embedded-wb.png',mimeType:'image/png',buffer:raw});await frame.locator('#preview svg').waitFor();await frame.locator('#export').click();await page.waitForSelector('image[data-sci-source^="wb-"]',{state:'attached'});const [linked]=await Promise.all([page.waitForEvent('download'),page.locator('[data-a="sciSaveProject"]').evaluate(e=>e.click())]);const linkedProject=JSON.parse(await fs.readFile(await linked.path(),'utf8'));assert(linkedProject.sources.some(s=>s.id.startsWith('wb-')&&s.sha256===createHash('sha256').update(raw).digest('hex')));console.log('PASS embedded WB original linkage');
+ await page.locator('[data-a="wbStudio"]').evaluate(e=>e.click());const frame=page.frameLocator('#wbFrame');await frame.locator('#files').setInputFiles({name:'embedded-wb.png',mimeType:'image/png',buffer:raw});await frame.locator('#preview svg').waitFor();
+ const wbRect=()=>page.locator('#wbWorkspace').boundingBox(),wbInitial=await wbRect();
+ assert((await frame.locator('#sharedHeader').boundingBox()).width<=24,'WB checkbox must be compact');
+ await page.locator('#wbWorkspaceMax').click();const wbMax=await wbRect();
+ assert(wbMax.width>=wbInitial.width&&wbMax.height>=wbInitial.height);
+ assert.equal(await page.locator('#wbWorkspaceMax').getAttribute('aria-pressed'),'true');
+ await page.locator('#wbWorkspaceMax').click();const wbRestored=await wbRect();
+ assert(Math.abs(wbRestored.width-wbInitial.width)<2&&Math.abs(wbRestored.height-wbInitial.height)<2);
+ await page.locator('#wbWorkspaceMin').click();assert(await page.locator('#wbWorkspace').isHidden());
+ await page.locator('#sciQuick [data-quick="wbStudio"]').click();assert(await page.locator('#wbWorkspace').isVisible());assert.equal(await frame.locator('#preview image').count(),1);
+ const wh=await page.locator('#wbWorkspaceHeader').boundingBox();await page.mouse.move(wh.x+80,wh.y+18);await page.mouse.down();await page.mouse.move(wh.x+95,wh.y+25,{steps:6});await page.mouse.up();
+ const moved=await wbRect();assert(moved.x>=-1&&moved.y>=-1&&moved.x+moved.width<=page.viewportSize().width+1&&moved.y+moved.height<=page.viewportSize().height+1);
+ console.log('PASS Stage 5.9 WB compact controls, maximize/restore, minimize/reopen and bounded pointer drag');
+ await frame.locator('#export').click();await page.waitForSelector('image[data-sci-source^="wb-"]',{state:'attached'});const [linked]=await Promise.all([page.waitForEvent('download'),page.locator('[data-a="sciSaveProject"]').evaluate(e=>e.click())]);const linkedProject=JSON.parse(await fs.readFile(await linked.path(),'utf8'));assert(linkedProject.sources.some(s=>s.id.startsWith('wb-')&&s.sha256===createHash('sha256').update(raw).digest('hex')));console.log('PASS embedded WB original linkage');
+ await page.evaluate(async()=>{await RDB;await rdQ;opts.auto=true;asOk=true;DI='stage59-recovery-fixture';asNow(1);await rdQ});
+ const recovery=await page.evaluate(async()=>{const m=rlR().find(x=>x.id==='stage59-recovery-fixture'),r=await rdb('readonly',s=>s.get('stage59-recovery-fixture'));return {listed:!!m,svg:r&&await ungz(r.z)}});
+ assert(recovery.listed&&recovery.svg.includes('data-sci-source'),'recovery index must refer to a persisted scientific document');
+ await page.evaluate(async()=>{await rdb('readwrite',s=>s.delete('stage59-recovery-fixture'));RL=rlR().filter(x=>x.id!=='stage59-recovery-fixture');rlS();DI=null});
+ console.log('PASS Stage 5.9 persisted scientific recovery snapshot and index');
+ const failed=await page.evaluate(async()=>{const db=await RDB,original=db.transaction;DI='stage59-failure-fixture';try{db.transaction=function(store,mode){if(mode==='readwrite')throw new Error('Injected storage failure');return original.call(this,store,mode)};asNow(1);await rdQ;return {listed:rlR().some(x=>x.id===DI),retry:asV===-1,message:$('mMsg').textContent}}finally{db.transaction=original}});
+ assert.equal(failed.listed,false);assert.equal(failed.retry,true);assert.match(failed.message,/Auto-save failed|自动保存失败/);
+ await page.evaluate(async()=>{asNow(1);await rdQ});
+ assert(await page.evaluate(async()=>rlR().some(x=>x.id===DI)&&!!await rdb('readonly',s=>s.get(DI))));
+ await page.evaluate(async()=>{await rdb('readwrite',s=>s.delete(DI));RL=rlR().filter(x=>x.id!==DI);rlS();DI=null});
+ console.log('PASS Stage 5.9 storage failure, no false recovery index, and successful retry');
+ const interrupted=await page.evaluate(()=>{space=true;canvasPointer=987;D={t:'pan',p:[0,0],tx,ty};window.dispatchEvent(new Event('blur'));return {pointer:canvasPointer,drag:D,space}});
+ assert.deepEqual(interrupted,{pointer:null,drag:null,space:false});
+ const cancelled=await page.evaluate(()=>{canvasPointer=988;D={t:'pan',p:[0,0],tx,ty};window.dispatchEvent(new PointerEvent('pointercancel',{pointerId:989}));const ignored=canvasPointer===988&&!!D;window.dispatchEvent(new PointerEvent('pointercancel',{pointerId:988}));return {ignored,pointer:canvasPointer,drag:D}});
+ assert.deepEqual(cancelled,{ignored:true,pointer:null,drag:null});
+ console.log('PASS Stage 5.9 canvas blur and pointer cancellation cleanup');
+
+
+
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

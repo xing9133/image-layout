@@ -1,7 +1,7 @@
 name: Complex scientific Figure demonstration
 on:
   push:
-    branches: [desktop-tauri, feature/wb-preview-condition-edit, feature/significance-annotation-drag, feature/significance-ux, feature/complex-layout-ux, main]
+    branches: [desktop-tauri, feature/wb-preview-condition-edit, feature/significance-annotation-drag, feature/significance-ux, feature/complex-layout-ux, feature/stage5.9-release-polish, main]
     paths:
       - app.html
       - tests/rc2.complex-figure.browser.cjs
@@ -71,3 +71,11 @@ jobs:
           path: /tmp/complex-figure/output/
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Upload lightweight actual UI screenshots for Chinese manual
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stage59-actual-UI-guide-screenshots
+          path: /tmp/complex-figure/output/guide/*.png
+          if-no-files-found: error
+          retention-days: 30
