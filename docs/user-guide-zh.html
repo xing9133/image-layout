@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>科研组图工作站：中文图解使用手册</title>
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0 auto;padding:24px clamp(16px,4vw,48px) 64px;max-width:1080px;font:16px/1.72 system-ui,"Microsoft YaHei",sans-serif;color:#243247;background:white}
+h1,h2{line-height:1.35;color:#173d68}h1{font-size:30px;margin:0 0 22px}h2{font-size:23px;margin:42px 0 16px;padding-bottom:7px;border-bottom:1px solid #dce6f0}
+p,li{max-width:88ch}img{display:block;max-width:100%;height:auto;margin:16px 0 20px;border-radius:10px}
+a{color:#225dba}a:hover{text-decoration:none}table{border-collapse:collapse;width:100%;margin:16px 0 22px;font-size:14px}th,td{padding:10px 12px;text-align:left;border:1px solid #d7e1eb;vertical-align:top}th{background:#eef4fa}blockquote{margin:16px 0;padding:1px 17px;border-left:4px solid #3383d1;background:#eef6ff}code{background:#f0f4f8;padding:2px 4px;border-radius:3px}ol,ul{padding-left:1.7em}li{margin:5px 0}@media(max-width:650px){body{font-size:15px}h1{font-size:24px}h2{font-size:20px}table{display:block;overflow-x:auto}}
+</style></head><body><h1 id="科研组图工作站中文图解使用手册">科研组图工作站：中文图解使用手册</h1>
+<p>本手册适用于本仓库的自由组图主画布、实验专项矩阵和 WB 工作台。图中的界面框是<strong>操作示意图</strong>，用于标出选择关系和按钮位置；软件版本或窗口大小变化时，实际布局可能不同。</p>
+<h2 id="目录">目录</h2>
+<ol>
+<li><a href="#第一次组图从导入到导出">第一次组图：从导入到导出</a></li>
+<li><a href="#主画布科研工具栏">主画布科研工具栏</a></li>
+<li><a href="#认识选择为什么-emf-要-ctrl-点击">认识选择：为什么 EMF 要 Ctrl 点击</a></li>
+<li><a href="#批量导入与网格顺序">批量导入与网格顺序</a></li>
+<li><a href="#实验专项矩阵通道merge-和样本">实验专项矩阵：通道、Merge 和样本</a></li>
+<li><a href="#wb-图片工作台">WB 图片工作台</a></li>
+<li><a href="#保存工程与交稿文件">保存工程与交稿文件</a></li>
+<li><a href="#常见问题速查">常见问题速查</a></li>
+</ol>
+<h2 id="第一次组图从导入到导出">第一次组图：从导入到导出</h2>
+<p><img alt="主画布常用操作入口示意图" src="images/guide-workflow.svg" /></p>
+<ol>
+<li>打开软件，在主画布新建 Figure。先确认目标期刊要求的页面宽高；主画布的 <strong>SCI publication tools → Journal presets</strong> 可设置页面尺寸，预设只是示例，以期刊要求为准。</li>
+<li>把 PNG、JPG、TIFF 等图片拖进主画布。多张图片可在文件管理器中选中后一起拖入。SVG、EMF 等矢量文件可从 <strong>File → Import</strong> 导入；Windows 桌面版也可用顶部的 <strong>粘贴 Prism 矢量</strong> 读取剪贴板 EMF。</li>
+<li>先把每张图当成独立面板，检查图片、组名和身份，再排版。免疫荧光图可直接在主画布使用 ROI、伪彩、调色、Merge 和比例尺。</li>
+<li>在主画布中选中多个面板，打开 <strong>网格排版 / Arrange in a grid</strong>，设置列数、水平间距、垂直间距、尺寸及顺序。先看编号预览，再点 <strong>Apply layout</strong>。</li>
+<li>加面板编号、标注和比例尺，检查是否超出页面、文字是否重叠、位图有效 DPI 是否足够。</li>
+<li>用 <strong>File → Save Figure project…</strong> 保存可继续编辑的工程，再按交稿要求从 File 菜单导出 SVG、TIFF、PNG 或矢量 PDF。</li>
+</ol>
+<blockquote>
+<p><strong>记住两件事：</strong>导入顺序不等于论文阅读顺序；保存 Figure 工程和导出投稿图是两步。</p>
+</blockquote>
+<h2 id="主画布科研工具栏">主画布科研工具栏</h2>
+<p>主画布顶部新增 <strong>公共工具 / WB 条带 / 免疫荧光</strong> 三类入口。先在画布中选图，再切换工具类别；工具栏右侧会显示当前选中数量。不可用于当前选择的按钮会变灰。</p>
+<table>
+<thead>
+<tr>
+<th>类别</th>
+<th>在主画布直接使用</th>
+<th>需要专项工作台的操作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>公共工具</td>
+<td>网格排版、面板编号、比例尺、保存 Figure 工程</td>
+<td>—</td>
+</tr>
+<tr>
+<td>WB 条带</td>
+<td>单张 ROI 裁剪、同尺寸图片批量 ROI、泳道与分组标注</td>
+<td>复杂多膜排版及旧 WB 工程</td>
+</tr>
+<tr>
+<td>免疫荧光</td>
+<td>ROI、批量 ROI、伪彩、荧光调色、选中 2–7 张图片合成 Merge、比例尺</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p><strong>伪彩：</strong>选中灰度通道图，点 <strong>免疫荧光 → 伪彩 / 通道颜色</strong>，选红、绿、蓝等颜色或自定义颜色，必要时调整显示范围，再点 <strong>应用伪彩</strong>。伪彩是显示滤镜，原始图像像素不变；请统一设置需要比较的图片，并在图注或方法中说明显示处理。</p>
+<p><strong>Merge 前先核对来源：</strong>选中的图片必须是同一配准视野、像素尺寸相同的通道图；直接点主工具栏的 Merge 时，会沿用每张图已应用的伪彩颜色和显示范围。若导入的是已经着色的 RGB 通道图，直接 Merge 会保留原有颜色，状态栏会提示。工具只合成显示图，不替你确认样本身份。比例尺也须依据可靠的像素标定。</p>
+<h2 id="认识选择为什么-emf-要-ctrl-点击">认识选择：为什么 EMF 要 Ctrl 点击</h2>
+<p>EMF 导入后被转成 SVG 矢量对象。文字、坐标轴、线条和柱形可以分别编辑，外面还有代表整张图的组。软件的普通点击会选中指针下的内部对象；<strong>Ctrl + 点击</strong>会选中它所属的外层组。</p>
+<p><img alt="EMF 单个对象与整图组的选择示意图" src="images/guide-emf-selection.svg" /></p>
+<table>
+<thead>
+<tr>
+<th>想做什么</th>
+<th>操作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>移动或缩放整张 EMF 图</td>
+<td>按住 <strong>Ctrl</strong> 点击图表，再拖动外层组；也可在“图层”面板选择导入的组</td>
+</tr>
+<tr>
+<td>改一处文字、线条或柱形</td>
+<td>普通点击该对象；文字通常可双击进入编辑</td>
+</tr>
+<tr>
+<td>加选多个独立面板</td>
+<td>先点第一张，再按住 <strong>Shift</strong> 逐张点击</td>
+</tr>
+<tr>
+<td>取消选择</td>
+<td>点击画布空白处，或按 <strong>Ctrl + Shift + A</strong></td>
+</tr>
+</tbody>
+</table>
+<p>如果出现“蓝色方框移动了，图表留在原地”，先看蓝框是否真的包住整张图。蓝框只围住空白或某一部分时，当前选中的是内部对象。按 <strong>Ctrl + 点击图表</strong>，确认选框覆盖整张图后再移动。不要为了整图移动而先“取消编组”；取消编组会把内部对象拆得更散。</p>
+<h2 id="批量导入与网格顺序">批量导入与网格顺序</h2>
+<p>文件管理器同时拖入多张图片时，传入软件的文件列表通常遵循文件管理器的排序。<strong>网格不会识别哪张是单通道、哪张是 Merge，也不会依据你在文件对话框中点选的先后来推断论文顺序。</strong></p>
+<p><img alt="单通道在前、Merge 在后的网格顺序示意图" src="images/guide-grid-order.svg" /></p>
+<p>自由组图里按论文顺序排版：</p>
+<ol>
+<li>导入完成后，在画布空白处点击一次，清除原选择。</li>
+<li>点击准备放在<strong>第 1 格</strong>的单通道图；按住 <strong>Shift</strong>，依次点击其余单通道图，最后点击 Merge。图像重叠、难以点选时，可在“图层”面板中选择对象。</li>
+<li>打开 <strong>网格排版</strong>，在 <strong>More options → Order</strong> 选择 <strong>As selected（按选中顺序）</strong>。这是该工具的默认顺序，但仍应核对。</li>
+<li>输入 <strong>Columns</strong>、<strong>Horizontal gap</strong>、<strong>Vertical gap</strong>。需要统一尺寸时选 <strong>Same width</strong> 或 <strong>Same height</strong>；默认 <strong>Keep</strong> 保留各图尺寸。</li>
+<li>查看画布上的编号预览：<strong>1</strong> 必须是目标单通道图，Merge 应出现在预期格子。无误后点击 <strong>Apply layout</strong>。</li>
+</ol>
+<p>其他 Order 选项的含义：</p>
+<table>
+<thead>
+<tr>
+<th>选项</th>
+<th>顺序依据</th>
+<th>适合场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>As selected</td>
+<td>逐张加选的顺序</td>
+<td>指定单通道在前、Merge 在后</td>
+</tr>
+<tr>
+<td>Rows, left to right</td>
+<td>画布现有位置，逐行从左到右</td>
+<td>面板已大致摆好</td>
+</tr>
+<tr>
+<td>Columns, top to bottom</td>
+<td>画布现有位置，逐列从上到下</td>
+<td>已按列摆好</td>
+</tr>
+<tr>
+<td>Layers, back to front</td>
+<td>图层堆叠顺序</td>
+<td>确实要沿用图层顺序</td>
+</tr>
+</tbody>
+</table>
+<p><strong>已排错了怎么办？</strong>先用 Ctrl + Z 撤销网格排版，按目标顺序重新选中，核对编号预览后再应用。也可以单独拖动面板调整位置。</p>
+<h2 id="实验专项矩阵通道merge-和样本">实验专项矩阵：通道、Merge 和样本</h2>
+<p>需要按实验组和通道逐格分配图片时，可从 <strong>File → 矩阵工程</strong> 打开矩阵工作台。它不再提供预设行列或排版样式；默认只有一个通用空格。界面中的“行标签”和“列标签”决定最终表格的阅读顺序：把 <strong>Merge 放在列标签最后</strong>，就能让单通道在前。</p>
+<ol>
+<li>选择功能模式，例如 IF。模式只显示适用工具，不填写行列。自己编辑行标签（实验组）和列标签（通道），再点 <strong>建立 / 更新矩阵</strong>。</li>
+<li>导入原图后，在矩阵格子的下拉框中逐格指定图片。不要只根据文件夹顺序判断样本身份。</li>
+<li><strong>按顺序填入空格</strong>会按素材列表顺序依次填格；若文件夹第一个是 Merge，它可能进入第一个空格。需要精确对应时，手动分配，或使用文件名匹配并核对结果。</li>
+<li>每格核对样本、通道、裁剪位置和比例尺。对于 IF，只有已确认来自同一配准视野的通道才适合进行通道合并。</li>
+<li>点击 <strong>添加到自由组图（可编辑）</strong>，回主画布检查整体版面。</li>
+</ol>
+<p>矩阵与自由网格是不同工具：矩阵以“行 × 列标签及每格分配”为准；自由网格以“所选面板的 Order”为准。</p>
+<h2 id="wb-图片工作台">WB 图片工作台</h2>
+<p>主画布中选中一张 WB 膜图，切到 <strong>WB 条带 → 泳道与分组</strong>。输入真实泳道数、每道符号、蛋白名称、分子量及“组名 | 起始泳道-结束泳道”，再点 <strong>生成 / 更新主画布标注</strong>。文字和括线可单独编辑；整组移动时选中外层 WB 图组。请先裁剪到所需膜区域，并核对等距泳道位置是否与原图一致。重新选中 WB 图组可更新标注，不会重复创建膜图。</p>
+<p>从 <strong>File → WB 图片排版…</strong> 打开。建议先导入完整原膜图，再逐张设置裁剪区域、泳道及组名；预览确认条带和标签后，再添加到自由组图。不要用裁剪或显示调整改变实验结论。</p>
+<p>WB 工作台的<a href="wb-rotation-zh.md">详细中文说明</a>还介绍了旋转、泳道和标注；<a href="portable-zh.md">便携版指南</a>给出整体工作流。</p>
+<h2 id="保存工程与交稿文件">保存工程与交稿文件</h2>
+<p><img alt="工程保存与最终导出的区别示意图" src="images/guide-save-export.svg" /></p>
+<table>
+<thead>
+<tr>
+<th>文件/命令</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>File → Save Figure project…</strong></td>
+<td>保存主画布的可编辑 Figure 工程及跟踪的原图，供以后继续修改</td>
+</tr>
+<tr>
+<td>实验矩阵里的 <strong>保存矩阵工程</strong></td>
+<td>保存矩阵的原图、行列、单元格分配及参数</td>
+</tr>
+<tr>
+<td>WB 工作台的工程保存</td>
+<td>保存 WB 裁剪和标注设置</td>
+</tr>
+<tr>
+<td><strong>File → Export SVG</strong></td>
+<td>导出可编辑矢量图；不是所有专项工程设置的替代品</td>
+</tr>
+<tr>
+<td>File 菜单的 <strong>Export TIFF / PNG / vector PDF</strong></td>
+<td>按投稿或共享要求生成成品文件</td>
+</tr>
+</tbody>
+</table>
+<p>交稿前建议保留原始图像、各专项工程和 Figure 工程，并打开导出的成品再次核对：面板次序、图注、字体、比例尺、页面边界和图像质量。</p>
+<h2 id="常见问题速查">常见问题速查</h2>
+<table>
+<thead>
+<tr>
+<th>现象</th>
+<th>先检查什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>拖 EMF 时只有方框动</td>
+<td>蓝框是否包住整张图；Ctrl + 点击图表选择外层组</td>
+</tr>
+<tr>
+<td>网格第 1 格总是 Merge</td>
+<td>Order 是否为 As selected；是否按论文顺序重新逐张选中；编号预览中的 1 是谁</td>
+</tr>
+<tr>
+<td>实验矩阵第 1 格不对</td>
+<td>行列标签顺序、素材列表顺序、是否用了“按顺序填入空格”</td>
+</tr>
+<tr>
+<td>点击 Apply layout 后超出页面</td>
+<td>检查列数、间距、统一尺寸和页面宽高；先撤销再调整</td>
+</tr>
+<tr>
+<td>只导出了 SVG，重新打开却缺少专项设置</td>
+<td>同时保存 Figure 工程、矩阵工程或 WB 工程</td>
+</tr>
+</tbody>
+</table>
+<p>更细的矢量导入说明见 <a href="prism-paste-zh.md">Prism EMF 中文说明</a>。主画布顶部的 <strong>Help / 帮助</strong> 可按功能名称搜索快捷键。</p></body></html>

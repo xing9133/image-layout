@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="245" viewBox="0 0 900 245" role="img" aria-label="主画布组图流程示意图">
+<style>text{font-family:"Microsoft YaHei",Arial,sans-serif;fill:#243247}.head{font-size:20px;font-weight:700}.small{font-size:13px;fill:#52647a}.step{font-size:17px;font-weight:700}.box{fill:#fff;stroke:#b8c9dc;stroke-width:2}.arrow{fill:#2867b8}</style>
+<rect width="900" height="245" rx="14" fill="#eef4fa"/><text x="25" y="35" class="head">从原图到投稿图</text><text x="25" y="59" class="small">操作示意图 · 菜单位置以当前软件为准</text>
+<g><rect class="box" x="22" y="82" width="155" height="106" rx="10"/><text class="step" x="41" y="115">① 导入原图</text><text class="small" x="41" y="143">拖入 PNG / TIFF</text><text class="small" x="41" y="163">File → Import EMF</text></g>
+<g><rect class="box" x="198" y="82" width="155" height="106" rx="10"/><text class="step" x="217" y="115">② 选中面板</text><text class="small" x="217" y="143">Shift 逐张加选</text><text class="small" x="217" y="163">Ctrl 选 EMF 整组</text></g>
+<g><rect class="box" x="374" y="82" width="155" height="106" rx="10"/><text class="step" x="393" y="115">③ 网格排版</text><text class="small" x="393" y="143">设列数和间距</text><text class="small" x="393" y="163">核对编号预览</text></g>
+<g><rect class="box" x="550" y="82" width="155" height="106" rx="10"/><text class="step" x="569" y="115">④ 核对图版</text><text class="small" x="569" y="143">标签、比例尺</text><text class="small" x="569" y="163">页边界、DPI</text></g>
+<g><rect class="box" x="726" y="82" width="152" height="106" rx="10"/><text class="step" x="745" y="115">⑤ 保存导出</text><text class="small" x="745" y="143">Save Figure project</text><text class="small" x="745" y="163">Export SVG / TIFF</text></g>
+<path class="arrow" d="M181 131l10-6v4h7v4h-7v4zM357 131l10-6v4h7v4h-7v4zM533 131l10-6v4h7v4h-7v4zM709 131l10-6v4h7v4h-7v4z"/><text x="26" y="220" class="small">实验矩阵和 WB 工作台先在各自窗口完成，再添加到自由组图主画布。</text>
+</svg>

@@ -6,7 +6,10 @@ import argparse, hashlib, json, shutil, zipfile
 ROOT = Path(__file__).resolve().parents[1]
 RUNTIME = ["app.html", "wb.html", "matrix.html", "matrix-tiff.js",
            "matrix-fluorescence.js", "matrix-vector.js", "wb-rotation.js", "emf-vector.js"]
-LICENSES = ["LICENSE", "README.md", "docs/portable-zh.md", "fonts/OFL-Inter.txt",
+LICENSES = ["LICENSE", "README.md", "docs/portable-zh.md", "docs/user-guide-zh.md",
+            "docs/user-guide-zh.html", "docs/wb-rotation-zh.md", "docs/prism-paste-zh.md",
+            "docs/images/guide-workflow.svg", "docs/images/guide-emf-selection.svg",
+            "docs/images/guide-grid-order.svg", "docs/images/guide-save-export.svg", "fonts/OFL-Inter.txt",
             "fonts/OFL-NotoSansSC.txt", "fonts/build-fonts.py",
             "fonts/ui-sans.woff2", "fonts/ui-sc.woff2"]
 LAUNCHER = "启动科研组图工作站.html"
@@ -22,6 +25,7 @@ GUIDE = """科研组图便携版 / Scientific figure portable edition
 
 1. Extract the entire ZIP into a local folder. 解压整个压缩包，不要只复制单个 HTML。
 2. 双击根目录唯一的 HTML「启动科研组图工作站.html」，使用 Chrome 或 Edge。请勿删除或移动 system 文件夹。Double-click the launcher; keep system intact.
+   图解教程：打开软件的“帮助 → 中文图解手册”，或打开 system/docs/user-guide-zh.html。
 3. WB and assay matrix are available via the toolbar; click 添加到自由组图 to assemble a mixed figure.
 4. WB grouping templates: paste group names/lane counts from Excel; set upper lines and short labels separately; save a label-only JSON for reuse. WB可粘贴Excel组名与泳道数，设置上层横线和下层短标签，保存独立标注模板供下次使用。
 5. Save Figure JSON to retain the linked original files. Save WB/matrix project JSON separately for editing individual workspace settings.
