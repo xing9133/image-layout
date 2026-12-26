@@ -289,6 +289,7 @@ kbd{font:11px ui-monospace,monospace;padding:0 4px;border:1px solid var(--line);
 #mQb{position:absolute;z-index:3;display:flex;gap:2px;padding:3px;border:1px solid var(--btnb);border-radius:9px;background:var(--btn);box-shadow:var(--shm)}#mQb[hidden]{display:none}
 #mQb button{width:26px;height:26px;padding:0;display:grid;place-items:center;border-color:transparent;background:transparent;border-radius:6px;color:var(--h4)}#mQb button:hover{background:var(--btnh);color:var(--fg)}#mQb button.on{background:var(--on);color:var(--onfg)}#mQb button[hidden]{display:none}
 #mQb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+#mQb [data-q=grid]{width:auto;padding:0 10px;background:var(--on);color:var(--onfg);font-weight:600;white-space:nowrap}
 #mGc{position:absolute;top:26px;left:26px;display:flex;align-items:center;gap:6px;height:22px;padding:0 9px 0 8px;border:1px solid var(--btnb);border-radius:11px;background:var(--btn);color:var(--bfg);font-size:11px;box-shadow:0 1px 4px #0002}#mGc::before{content:"";width:11px;border-top:1.5px dashed #e8457a}#mGc[hidden]{display:none}#mPop header b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mPop header svg{width:14px;height:14px;display:block;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linejoin:round}#mPop>.kv{margin:4px 0}#mPop.nt .pt,#mPop.nt #mTs{display:none}#mPop:is([data-k=o],[data-k=text]) .ap>.r:not(:last-child),#mPop[data-k=shape] .ap>.hd{display:none}.pph{margin:2px 0 6px;color:var(--h4);font-size:11px}#mCrS{position:absolute;width:0;height:0}#mStage [data-mcr]{clip-path:none!important;mask:url(#mCrM)!important}#mCr{position:absolute;top:26px;left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:2px;border:1px solid var(--btnb);border-radius:13px;background:var(--btn);box-shadow:0 1px 4px #0002}#mCr[hidden]{display:none}#mBk{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;height:24px;padding:0 11px 0 9px;border:1px solid var(--btnb);border-radius:12px;background:var(--btn);color:var(--bfg);font-size:11px;box-shadow:var(--sh)}#mBk[hidden]{display:none}#mBk svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.4}
 /* ══ 05 Opening ══ */
 #mBz{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;height:30px;padding:0 14px 0 10px;border:1px solid var(--btnb);border-radius:15px;background:var(--btn);color:var(--bfg);box-shadow:0 2px 10px #0003;white-space:nowrap}#mBz[hidden]{display:none}
@@ -461,6 +462,21 @@ body.bkDr,body.bkMv{user-select:none;-webkit-user-select:none}body.bkDr *{cursor
 #mFg header select{border-color:transparent;background-color:transparent}
 #mFg header select:is(:hover,:focus-visible){border-color:var(--btnb);background-color:var(--btn)}
 #mFgT{font-weight:600}
+#mFg section[data-p=grid]{gap:10px;padding:3px 5px 5px}
+.fg-grid-presets,.fg-grid-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#mFg .fg-grid-presets button{height:48px;display:grid;place-content:center;justify-items:center;gap:4px;border-radius:7px;font-weight:600}
+#mFg .fg-grid-presets button[aria-pressed=true]{border-color:var(--onb);background:var(--on);color:var(--onfg)}
+.fg-grid-icon{display:grid;grid-template-columns:repeat(3,5px);grid-auto-rows:5px;gap:2px}
+.fg-grid-icon i{background:currentColor;border-radius:1px}
+[data-grid-preset=balanced] .fg-grid-icon{grid-template-columns:repeat(2,5px)}
+[data-grid-preset=column] .fg-grid-icon{grid-template-columns:5px}
+.fg-grid-preview{height:92px;display:grid;place-items:center;background:var(--btn);border:1px solid var(--btnb);border-radius:8px;overflow:hidden}
+.fg-grid-preview>div{position:relative}
+.fg-grid-preview i{position:absolute;display:block;min-width:1px;min-height:1px;background:var(--on);border:1px solid var(--onb);border-radius:2px}
+.fg-grid-fields>label{display:grid;gap:4px;color:var(--h4);font-size:11.5px}
+#mFg .fg-grid-fields .f{width:100%}
+#mFg .fg-grid-fields input{width:100%;min-width:0}
+#mFg section[data-p=grid] .pri{width:100%}
 #mFg :is(.fgx,.fgk)>summary{cursor:pointer;color:var(--h4);font-size:11.5px;padding:1px 0}
 #mFg .fgk>summary{margin-top:4px;color:var(--fg);font-weight:600}
 #mFg :is(.fgx,.fgk)>summary i{font-style:normal;font-weight:normal;color:var(--onb)}
@@ -648,13 +664,23 @@ html[lang^="zh"] #sciQuick [lang="en"],html:not([lang^="zh"]) #sciQuick [lang="z
 <details class="fgx"><summary>More options<i></i></summary><div class="kv"><span>Keep</span><select data-g="sa"><option value="tl">Each object's top left</option><option value="c">Each object's centre</option></select></div></details>
 <div class="row"><button data-a="fgSizeRef" title="Copy both dimensions from the first selected object into W and H">Copy size from first</button><button data-a="fgSizeGo" class="pri">Resize each</button></div>
 <details class="fgm"><summary>How it works</summary><p class="pph">Each object is sized by itself: its box on the page, without stroke width. A rotated or skewed object can only change in proportion.</p></details></section>
-<section data-p="grid"><ol class="fgst"><li>Select the panels</li><li>Set columns and gaps; the outline previews the result</li><li>Click <b>Arrange</b></li></ol><div class="kv"><span>Columns</span><label class="f"><input type="number" step="1" min="1" data-g="gc" value="2"></label>
-<span>Gaps</span><div><label class="f" title="Between columns">↔<input type="number" step="0.5" min="0" data-g="gx" value="2"><em class="u">mm</em></label><label class="f" title="Between rows">↕<input type="number" step="0.5" min="0" data-g="gy" value="2"><em class="u">mm</em></label></div>
-<span>Order</span><select data-g="go"><option value="sel">As selected</option><option value="read">Rows, left to right</option><option value="col">Columns, top to bottom</option><option value="doc">Layers, back to front</option></select>
+<section data-p="grid">
+<div class="fg-grid-presets" id="mFgGridPresets">
+<button type="button" data-grid-preset="row" aria-pressed="false"><span class="fg-grid-icon" aria-hidden="true"><i></i><i></i><i></i></span><span>Single row</span></button>
+<button type="button" data-grid-preset="balanced" aria-pressed="false"><span class="fg-grid-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Balanced grid</span></button>
+<button type="button" data-grid-preset="column" aria-pressed="false"><span class="fg-grid-icon" aria-hidden="true"><i></i><i></i><i></i></span><span>Single column</span></button>
 </div>
-<details class="fgx"><summary>More options<i></i></summary><div class="kv"><span>Sizes</span><div><select data-g="gs"><option value="">Keep</option><option value="w">Same width</option><option value="h">Same height</option></select><label class="f" title="Empty: the first object's"><input type="number" step="0.1" min="0" data-g="gv" placeholder="first"><em class="u">mm</em></label></div>
+<div id="mFgGridPreview" class="fg-grid-preview" aria-hidden="true" hidden><div></div></div>
+<div class="fg-grid-fields">
+<label><span>Columns</span><span class="f"><input type="number" step="1" min="1" data-g="gc" value="2"></span></label>
+<label><span>Horizontal gap</span><span class="f"><input type="number" step="0.5" min="0" data-g="gx" value="2"><em class="u">mm</em></span></label>
+<label><span>Vertical gap</span><span class="f"><input type="number" step="0.5" min="0" data-g="gy" value="2"><em class="u">mm</em></span></label>
+</div>
+<div class="kv"><span>Sizes</span><div><select data-g="gs"><option value="">Keep</option><option value="w">Same width</option><option value="h">Same height</option></select><label class="f" title="Empty: the first object's"><input type="number" step="0.1" min="0" data-g="gv" placeholder="first"><em class="u">mm</em></label></div></div>
+<details class="fgx"><summary>More options<i></i></summary><div class="kv">
+<span>Order</span><select data-g="go"><option value="sel">As selected</option><option value="read">Rows, left to right</option><option value="col">Columns, top to bottom</option><option value="doc">Layers, back to front</option></select>
 <span>In cell</span><select data-g="ga"><option value="tl">Top left</option><option value="c">Centred</option></select></div></details>
-<div class="row"><button data-a="fgGridGo" class="pri">Arrange</button></div>
+<button data-a="fgGridGo" class="pri" disabled>Apply layout</button>
 <details class="fgm"><summary>How it works</summary><p class="pph">The grid starts at the selection's top left; a column is as wide as its widest object, a row as tall as its tallest. Rows: from the top down, an object shares a row when its centre lies within the row's height, or its top above the middle of an object in it. The last row may be short.</p></details></section>
 <section data-p="space"><ol class="fgst"><li>Select two or more objects</li><li>Click an align button, or set the spacing below</li><li>Click <b>Space</b></li></ol><div class="seg ic" id="mFgAl"></div>
 <div class="kv"><span>Align to</span><select data-g="at"><option value="">The selection</option><option value="k">The first selected</option><option value="p">The page</option></select></div>
@@ -1704,6 +1730,14 @@ const ZH={
  "Select the panels":"选择各分图",
  "Set columns and gaps; the outline previews the result":"设置列数和间距；轮廓线预览结果",
  "Columns":"列数",
+ "Figure layout":"组图排版",
+ "Single row":"单行",
+ "Balanced grid":"均衡网格",
+ "Single column":"单列",
+ "Horizontal gap":"横向间距",
+ "Vertical gap":"纵向间距",
+ "Apply layout":"应用布局",
+ "Enter gaps of zero or more":"间距必须大于或等于零",
  "Gaps":"间距",
  "Order":"顺序",
  "As selected":"按选择顺序",
@@ -8356,7 +8390,9 @@ function down(e){if(!root||e.target.closest('.ed'))return;finish(true);document.
   if(/^a\d+$/.test(h)){const m=pmodel(ped),an=m&&anchorsOf(m)[+h.slice(1)];if(!an)return;D={t:'anc',p,u,e:ped,m,A:an};return cap()}
   if(h==='mv'&&!(cmd(e)||e.shiftKey)){const t0=hit(e),lb=stLb(t0),t=lb?fgT(lb)[0]:t0,g=t&&grab(t,0);D={t:'move',p,u,el:g&&g[0],c:g&&g[1],was:!!g&&sel.some(s=>s.contains(t)),pre:sel[0],lb};return cap()}
   if(h&&h!=='mv'&&sb){D={t:h==='rot'?'rot':'sc',h,p,u,b:sb};return cap()}
-  if(tool==='text'){const t=hit(e),tt=t&&t.closest('text');if(tt){ctx=tt.parentNode;setSel([tt]);edit(tt,t,undefined,0,e)}else if(t&&t.hasAttribute('data-sg-shape')&&stCan(t))stText(t,e);else newText(u);return}
+  if(tool==='text'){e.preventDefault();const t=hit(e),tt=t&&t.closest('text');if(tt){
+      ctx=tt.parentNode;setSel([tt]);D={t:'move',p,u,el:tt,c:ctx,was:true,textHit:t};return cap()
+    }else if(t&&t.hasAttribute('data-sg-shape')&&stCan(t))stText(t,e);else newText(u);return}
   if(tool!=='sel'){const ln=LNT.test(tool),T=ln&&!e.shiftKey?snapT():undefined,[s,,o]=ln?e.shiftKey?[u,0,null]:lsn(u,e,T):gsn(u,e),q=e.shiftKey?p:toS(s);D={t:tool,p:q,u:toU(q),os:T,sp:o||null,sp0:ln&&o||null};return cap()}
   const t0=hit(e),w=cmd(e),lb=w||e.shiftKey?null:stLb(t0),t=lb?fgT(lb)[0]:t0;
   const bg=t&&!e.shiftKey&&bd(t);if(!t||e.shiftKey||bg){D={t:'band',p,u,add:e.shiftKey,h:t,w,tch:e.altKey!==opts.touch,bg:bg&&t};return cap()}
@@ -8364,7 +8400,7 @@ function down(e){if(!root||e.target.closest('.ed'))return;finish(true);document.
 function move(e){if(!root)return;const p=vp(e),u=toU(p);mouse=p;p[0]>=0&&p[1]>=0&&p[0]<=view.clientWidth&&p[1]<=view.clientHeight&&(p[0]>view.clientWidth-28||p[1]>view.clientHeight-28)&&sbWake();posT(`${((u.x-vb.x)*U).toFixed(1)}, ${((u.y-vb.y)*U).toFixed(1)} mm`);if(!D){hoverAt(e);return rulers()}D.t!=='pan'&&(edgeE=e,edgeR||(edgeR=requestAnimationFrame(edgeTick)));
   let dx=p[0]-D.p[0],dy=p[1]-D.p[1];
   if(D.t==='pan'){tx=D.tx+dx;ty=D.ty+dy;return place()}
-  if(!D.on){if(hypot(dx,dy)<3)return;D.on=1;D.t==='move'&&snapSet();/^(move|sc|rot)$/.test(D.t)&&(lkPre(),fgPre(),ghostOn())}
+  if(!D.on){if(hypot(dx,dy)<3)return;D.on=1;D.textHit&&setTool('sel');D.t==='move'&&snapSet();/^(move|sc|rot)$/.test(D.t)&&(lkPre(),fgPre(),ghostOn())}
   if(D.t==='anc'){const M=ctm(D.e),P=M.inverse(),an=D.m.o[D.A[0]].p,A0=M.transformPoint({x:an.at(-2),y:an.at(-1)}),[sn,g]=e.shiftKey?[0,0]:gsn({x:A0.x+u.x-D.u.x,y:A0.y+u.y-D.u.y},e),a=P.transformPoint(D.u),c=P.transformPoint(sn?{x:D.u.x+sn.x-A0.x,y:D.u.y+sn.y-A0.y}:u);D.g=g;let ux=c.x-a.x,uy=c.y-a.y;e.shiftKey&&([ux,uy]=q45(ux,uy));
     const o=D.m.o.map(s=>({c:s.c,p:s.p.slice()}));moveA(o,D.A,ux,uy);D.m.poly||D.e.localName==='path'||(ped=D.e=toPath(D.e));pwrite(D.e,D.m,o);
     const q=ctm(D.e).transformPoint({x:o[D.A[0]].p.at(-2),y:o[D.A[0]].p.at(-1)});msg(`Point at ${((q.x-vb.x)*U).toFixed(2)}, ${((q.y-vb.y)*U).toFixed(2)} mm`);return hud()}
@@ -8397,6 +8433,7 @@ function snapSet(){const o=new Set(sel),c=cands(top_(ctx)?root:ctx,1).filter(e=>
 const tog=(t,w)=>{let[ob,c]=grab(t,w);const o=sel.find(s=>s!==ob&&s.contains(ob));o?ob=o:ctx=c;setSel(sel.includes(ob)?sel.filter(x=>x!==ob):[...sel,ob])};
 function up(ev){if(!D)return;const d=D;D=null;cancelAnimationFrame(edgeR);edgeR=0;clearTimeout(d.pvT);d.pm&&msg('');why=(d.on||!/^(move|sc|rot)$/.test(d.t))&&{move:ev&&ev.altKey?'Duplicate':'Move',sc:'Scale',rot:'Rotate',pt:'Move line end',anc:'Edit point',rad:'Round corners',rect:'Draw rectangle',ellipse:'Draw ellipse',line:'Draw line',arrow:'Draw arrow',inhibit:'Draw inhibition',wedge:'Draw wedge',elbow:'Draw connector',brace:'Draw brace',bend:'Bend line',elb:'Move elbow'}[d.t]||(d.t in FLW?'Draw shape':'');
   if(d.t==='pan')return;if(d.t==='ck')return d.on&&hud();
+  if(d.textHit&&!d.on){if(ev?.type==='pointerup')edit(d.el,d.textHit,undefined,0,ev);return}
   if(/^(rad|pt|anc|bend|elb)$/.test(d.t)){d.t==='pt'&&d.on&&lkSet(d.e,d.i,d.sp);return commit()}
   if(/^(sc|rot)$/.test(d.t)&&!d.on&&ev&&ev.shiftKey){const t=hit(ev);t&&tog(t,cmd(ev));return hud()}
   if(d.t==='sc'&&!d.on&&d.h.length===2){const e=sel.length===1&&sel[0];e&&pmodel(e)?(ped=e,msg(PM)):msg(e&&e.localName==='text'?'Text has no points to move; drag a side handle to re-wrap it':'Select one shape to move its points');return hud()}
@@ -8745,6 +8782,7 @@ let qbR=0; // the pending frame of qbQ
 // qbKind(): what the bar offers for the selection: 'ln', 'sh', 'im' or ''
 function qbKind(){
   if(!root||!sel.length||!sb||tool!=='sel'||D||G||ed||CR||ped)return'';
+  if(sel.length>1&&sel.every(e=>e.localName==='image'||isGrp(e)))return'grid';
   if(sel.length>50)return'';
   if(sel.every(e=>ML.test(e.localName)&&seg(e)))return'ln';
   if(sel.length===1&&sel[0].localName==='image')return'im';
@@ -8758,7 +8796,7 @@ function qbSync(){
   if(!kd)return;
   for(const b of q.children){
     const g=b.dataset.q;
-    if(g==='ds')b.hidden=kd==='im';
+    if(g==='ds')b.hidden=kd==='im'||kd==='grid';
     else if(g==='sh')b.hidden=!(kd==='sh'&&sel.length===1);
     else b.hidden=g!==kd;
   }
@@ -8788,6 +8826,8 @@ function qbSet(f,v){
 }
 $('mQb').addEventListener('pointerdown',e=>e.stopPropagation());
 $('mQb').addEventListener('dblclick',e=>e.stopPropagation());
+$('mQb').append(Object.assign(el('button',0,'Figure layout'),{type:'button'}));
+Object.assign($('mQb').lastElementChild.dataset,{a:'fgGrid',q:'grid'});
 
 // ══ 20 Text lines ════
 // Lines are Inkscape's sodipodi:role="line" tspans (lnKids) or Illustrator's positioned tspans (edLn); setLines
@@ -8893,10 +8933,14 @@ function edit(t,h,mrk,sd,P){finish(true);const[r,L]=edSrc(t,h),a=L?L[0]:r,cs=gcs
   quiet(()=>{t.setAttribute('visibility','hidden');if(!sd&&r!==t&&r.textContent.trim()!==t.textContent.trim()){const c=edCl(t,ed.vis);ip.reduce((n,i)=>n.childNodes[i],c).setAttribute('visibility','hidden');t.after(c);ed.pv=c}});
   if(sd){edPv();d.oninput=edPvQ}
   d.onkeydown=e=>{e.stopPropagation();if(e.isComposing||e.keyCode===229)return;
-    if(e.key==='Enter'){e.preventDefault();document.execCommand('insertLineBreak')}else if(e.key==='Escape'){finish(true);setTool('sel');sd&&d.blur()}else if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.code==='Equal'){e.preventDefault();document.execCommand(e.altKey?'subscript':'superscript')}else if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&/^Key[BIU]$/.test(e.code)){e.preventDefault();e.stopPropagation();A[{KeyB:'bold',KeyI:'ital',KeyU:'und'}[e.code]]()}};
+    const key=keyOf(e).toLowerCase();
+    if(cmd(e)&&!e.altKey&&(key==='z'||key==='y')){
+      e.preventDefault();undo(e.shiftKey||key==='y');d.blur();return
+    }
+    if(e.key==='Enter'){e.preventDefault();document.execCommand('insertLineBreak')}else if(e.key==='Escape'){finish(true);d.blur()}else if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.code==='Equal'){e.preventDefault();document.execCommand(e.altKey?'subscript':'superscript')}else if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&/^Key[BIU]$/.test(e.code)){e.preventDefault();e.stopPropagation();A[{KeyB:'bold',KeyI:'ital',KeyU:'und'}[e.code]]()}};
   d.onblur=e=>{const to=e.relatedTarget;to&&to.matches('[data-f=fs],[data-f=ff],[data-f=tc],#mCpk input')&&part()||finish(true)};
   d.onpaste=e=>{e.preventDefault();e.clipboardData.getData('text/plain').split(/\r\n?|\n/).forEach((x,i)=>{i&&document.execCommand('insertLineBreak');x&&document.execCommand('insertText',false,x)})};
-  if(sd)return msg('Type here and the canvas follows; Enter starts a new line, Esc or a click elsewhere finishes, Ctrl+Z then undoes the edit');
+  if(sd)return msg('Type here and the canvas follows; Enter starts a new line, Esc finishes, Ctrl+Z undoes the edit');
   msg('Esc finishes (then drag to move), Enter starts a new line, Ctrl+Z undoes the edit; select characters to restyle only them in the Text panel');
   d.focus();let rg=P&&document.caretRangeFromPoint?.(P.clientX,P.clientY);rg&&d.contains(rg.startContainer)||(rg=document.createRange(),rg.selectNodeContents(d),rg.collapse(false));setRange(rg)}
 // finish(ok): closes the editor; ok writes the text as one Edit text step
@@ -8904,6 +8948,7 @@ function finish(ok){if(!ed)return;const{t,r,L,d,ks,r0,vis,mrk,sd,pv}=ed,lns=edLi
   quiet(()=>{pv&&pv.remove();vis==null?t.removeAttribute('visibility'):t.setAttribute('visibility',vis)});
   if(ok&&JSON.stringify(lns)!==r0){setLines(t,r,L,edMap(ks,lns));noTL(t)}
   if(!t.textContent.trim()){t.remove();if(mrk!=null){flush();pend.length=mrk}setSel([],1)}
+  if(tool==='text')setTool('sel');
   why=why||'Edit text';commit()}
 // part(): only some characters are selected in the editor; restyle(f) applies f to them
 const part=()=>{const r=ed&&ed.rg,sq=s=>s.replace(/\s/g,'');return!!r&&!r.collapsed&&sq(r.toString())!==sq(ed.d.textContent)},
@@ -9353,6 +9398,7 @@ function fgSizeCalc(){const a=fgTg(),m=fgv('sm'),W=fgm('sw'),Hh=fgm('sh'),nw=/w|
     if(st&&abs(sx-sy)>1e-9*max(sx,sy)){if(e.localName==='image'||e.querySelector('image,[data-matrix-vector],[data-sci-source]')||e.hasAttribute('data-sci-source')||e.hasAttribute('data-matrix-vector'))return 'Scientific image or plot: stretching is disabled; use proportional sizing';const M=ctm(e);if(abs(M.b)+abs(M.c)>1e-9*(abs(M.a)+abs(M.d)))return`${lyName(e)} is rotated or skewed: stretching would distort it, so nothing was changed; use a size in proportion`}
     o.push([e,about(S(sx,sy),c?b.x+b.w/2:b.x,c?b.y+b.h/2:b.y),b])}return o}
 function fgGridCalc(){const a=fgOrd(fgTg(),fgv('go')).filter(e=>bbox(e)),n=a.length,C=max(1,round(fgn('gc'))||1),gx=fgm('gx')||0,gy=fgm('gy')||0,sm=fgv('gs'),c=fgv('ga')==='c';if(n<2)return'Select two or more objects to arrange';
+  if(gx<0||gy<0)return'Enter gaps of zero or more';
   const B=a.map(bbox);let v=fgm('gv');sm&&!(v>0)&&(v=sm==='w'?B[0].w:B[0].h);const s=B.map(b=>!sm?1:sm==='w'?v/b.w:v/b.h);if(s.some(x=>!(x>0&&isFinite(x))))return'An object has no width or height to size by';
   const W=B.map((b,i)=>b.w*s[i]),Hs=B.map((b,i)=>b.h*s[i]),cw=[],rh=[];a.forEach((_,i)=>{const r=Math.floor(i/C),j=i%C;cw[j]=max(cw[j]||0,W[i]);rh[r]=max(rh[r]||0,Hs[i])});
   const X=[min(...B.map(b=>b.x))],Y=[min(...B.map(b=>b.y))];for(let j=1;j<cw.length;j++)X[j]=X[j-1]+cw[j-1]+gx;for(let r=1;r<rh.length;r++)Y[r]=Y[r-1]+rh[r-1]+gy;
@@ -9978,7 +10024,12 @@ function cvView(k){
 const FGU={
   size:()=>{const sm=fgv('sm');Gf.sw.disabled=!/w|fit/.test(sm);Gf.sh.disabled=!/h|fit/.test(sm);const r=fgSizeCalc(),b=fgTg().map(bbox)[0];Gf.sw.placeholder=b?fm(+(b.w*U/fgU()).toFixed(2)):'';Gf.sh.placeholder=b?fm(+(b.h*U/fgU()).toFixed(2)):'';
     return typeof r=='string'?{e:r}:{pv:r.map(([e,M,b])=>({b:tb(b,M)})),st:`${fgN(r.length,'object')}: the new size of each is outlined`}},
-  grid:()=>{const r=fgGridCalc();return typeof r=='string'?{e:r}:{pv:r.map(([e,M,b],i)=>({b:tb(b,M),n:String(i+1)})),st:`${fgN(r.length,'object')} in ${fgN(Math.ceil(r.length/max(1,round(fgn('gc'))||1)),'row')}; the numbers show the order`}},
+  grid:()=>{const r=fgGridCalc();if(typeof r==='string')return{e:r};
+    const cols=min(r.length,max(1,round(fgn('gc'))||1)),rows=Math.ceil(r.length/cols);
+    const pv=r.map(([e,M,b],i)=>({b:tb(b,M),n:String(i+1)}));
+    const outside=pv.some(({b})=>b.x<vb.x-1e-6||b.y<vb.y-1e-6||b.x+b.w>vb.x+vb.w+1e-6||b.y+b.h>vb.y+vb.h+1e-6);
+    const st=LNG==='zh'?`${r.length} 个面板 · ${rows} 行 × ${cols} 列`:`${fgN(r.length,'panel')} · ${rows} × ${cols}`;
+    return{pv,st:st+(outside?(LNG==='zh'?' · 超出页面':' · Extends past page'):'')}},
   space:()=>{const m=fgv('dm');Gf.dg.closest('.r').hidden=m!=='gap';Gf.dt.closest('.r').hidden=m!=='tot';const r=fgSpaceCalc();return typeof r=='string'?{e:r}:{pv:r.map(([e,M,b],i)=>({b:tb(b,M),n:String(i+1)})),st:`${fgN(r.length,'object')}, in the order they lie`}},
   place:c=>{c&&fgTplUI();qa('fgTplGo').disabled=!fgTpl().length;const r=fgTplCalc(),M=$('mFgM');if(typeof r=='string'){M.replaceChildren();return{e:r}}const f=v=>fm(+(v*U).toFixed(1));
     M.replaceChildren(...r.map(([e,X,b,s],i)=>el('div',0,`${i+1}. ${lyName(e)} → x ${f(s.x-vb.x)}, y ${f(s.y-vb.y)} mm`)));
@@ -10057,17 +10108,42 @@ const FGU={
     hgDraw();
     return{st:fgN(I.length,'picture')+(AD?': previewing; Apply keeps it, Reset or Esc goes back':'')}}};
 function fgFov(){const ow=fgn('ow'),oh=fgn('oh'),px=fgn('px'),py=Gf.py.value===''?px:fgn('py');Gf.fx.value=ow>0&&px>0?+(ow*px).toPrecision(6):'';Gf.fy.value=oh>0&&py>0?+(oh*py).toPrecision(6):'';$('mFg').querySelector('.pu').textContent=UL[fgv('pu')]}
+const fgGridColumns=(preset,n)=>({row:n,balanced:Math.ceil(Math.sqrt(n)),column:1})[preset];
+function fgGridPreview(pv){
+  const n=fgTg().length,cols=max(1,round(fgn('gc'))||1);
+  for(const b of $('mFgGridPresets').children){
+    const preset=b.dataset.gridPreset;
+    b.disabled=n<2||n>2e3||preset==='balanced'&&n<3;
+    b.setAttribute('aria-pressed',!b.disabled&&min(n,cols)===fgGridColumns(preset,n))
+  }
+  qa('fgGridGo').disabled=!pv;
+  const preview=$('mFgGridPreview'),inner=preview.firstElementChild;
+  preview.hidden=!pv||pv.length>100;
+  if(preview.hidden){inner.replaceChildren();return}
+  const bounds=pv.reduce((b,v)=>un(b,v.b),null),scale=min(210/(bounds.w||1),72/(bounds.h||1));
+  inner.style.width=bounds.w*scale+'px';
+  inner.style.height=bounds.h*scale+'px';
+  inner.replaceChildren(...pv.map(({b})=>{
+    const box=el('i');
+    Object.assign(box.style,{left:(b.x-bounds.x)*scale+'px',top:(b.y-bounds.y)*scale+'px',width:b.w*scale+'px',height:b.h*scale+'px'});
+    return box
+  }))
+}
 let fgQ=0;const fgRq=()=>{cancelAnimationFrame(fgQ);fgQ=requestAnimationFrame(fgRef)};
 function fgRef(){const W=$('mFg');if(W.hidden||!root)return;const p=$('mFgT').value,c=!FG.ps||!same(FG.ps,sel)||FG.pd!==dv;FG.ps=sel.slice();FG.pd=dv;let r={};
   if(sel.length>2e3)r={e:'Too many objects selected to preview'};else try{r=memoize(()=>FGU[p](c))||{}}catch(e){r={e:e.message}}
+  if(p==='grid')fgGridPreview(r.pv);
   FG.pv=r.pv||null;const s=$('mFgS'),h=!!r.e&&/^(Select|Enter|Record|Add|Choose|Pick|Type)\b/.test(r.e);s.textContent=r.e||r.st||'';s.classList.toggle('bad',!!r.e&&!h);s.classList.toggle('hint',h);
   const ok=fgOk(p,r);$('mFg').querySelectorAll(`section[data-p=${p}] .fgst li`).forEach((l,i)=>l.classList.toggle('ok',!!ok[i]));fgMore();hud()}
-function fgOpen(p){if(!root)return;const W=$('mFg'),fr=W.hidden;$('mFgT').value=p;W.hidden=false;winTop('mFg',fr);fgShow()}
+function fgOpen(p){if(!root)return;const W=$('mFg'),fr=W.hidden,firstGrid=p==='grid'&&!W._p;
+  $('mFgT').value=p;W.hidden=false;winTop('mFg',fr);
+  if(firstGrid)W.style.left=max(8,innerWidth-W.offsetWidth-8)+'px';
+  fgShow()}
 function fgShow(){adjEnd();const p=$('mFgT').value,W=$('mFg'),S=W.querySelector(`section[data-p=${p}]`),x=S.querySelector('.fgx'),I=$('mFgI'),g=/^(size|grid|space|place|label|frame)$/.test(p),ol=S.querySelector('.fgst');
   if(p!=='cvd')cvView('');
   W.querySelectorAll('section[data-p]').forEach(s=>s.hidden=s!==S);I.hidden=!g;g&&x?x.querySelector('.fgr').before(I):W.querySelector('header').after(I);
   // the numbered guide leads until the tool has been used once, then waits under How it works
-  fgLs('sgFkSeen').includes(p)?S.querySelector('.fgm>summary').after(ol):S.prepend(ol);x&&(x.open=fgLs('sgFkMore').includes(p));
+  if(ol)fgLs('sgFkSeen').includes(p)?S.querySelector('.fgm>summary').after(ol):S.prepend(ol);x&&(x.open=fgLs('sgFkMore').includes(p));
   p==='place'&&!fgTpl().length&&($('mFgRc').open=true);p==='color'&&fgPalUI();FG.ps=null;fgRef();fgFit()}
 // FigKit's window shows what most uses need; the rest waits under More options, whose summary counts the settings that differ from their defaults, so nothing hidden acts unseen
 const fgLs=k=>{try{const a=JSON.parse(ls(k)||'[]');return Array.isArray(a)?a:[]}catch(_){return[]}},fgLw=(k,p,on)=>{const a=fgLs(k).filter(x=>x!==p);on&&a.push(p);ls(k,JSON.stringify(a))},
@@ -12202,7 +12278,9 @@ A.cut=()=>{copyOut();del()};A.below=()=>cmE&&selBelow(cmE,sel[0]);A.pasteHere=()
 A.stText=stEnter;A.qbText=stEnter;A.qbPlain=()=>{F.h0.value&&qbSet('h0','');qbSet('h1','')};A.qbArrow=()=>qbSet('h1','arrow');A.qbInh=()=>qbSet('h1','inhibit');A.qbDash=()=>qbSet('dash',F.dash.value==='d'?'':'d');A.cropI=()=>setTool('crop');A.uncrop=()=>{const s=sel[0],v=n=>s[n].baseVal.value;s?.localName==='image'&&cropR(s,rb(v('x'),v('y'),v('width'),v('height')))};
 // ══ 47 FigKit wiring ════
 Object.assign(A,{fgSize:()=>fgOpen('size'),fgGrid:()=>fgOpen('grid'),fgSpace:()=>fgOpen('space'),fgPlace:()=>fgOpen('place'),fgLabel:()=>fgOpen('label'),fgFrame:()=>fgOpen('frame'),fgColor:()=>fgOpen('color'),fgScale:()=>fgOpen('scale'),fgZoom:()=>fgOpen('zoom'),fgAdj:()=>fgOpen('adj'),fgAdjGo,fgAdjRs:adjRs,fgAdjDel,fgChan:()=>fgOpen('chan'),xmg:()=>fgOpen('chan'),
-  fgSizeRef,fgSizeGo:()=>fgRun('Size each',fgSizeCalc),fgGridGo:()=>fgRun('Arrange in a grid',fgGridCalc),fgSpaceGo:()=>fgRun('Space',fgSpaceCalc),fgTplGo:()=>fgRun('Positions',fgTplCalc),
+  fgSizeRef,fgSizeGo:()=>fgRun('Size each',fgSizeCalc),
+  fgGridGo:()=>{const active=document.activeElement;if(active?.closest('#mFg [data-p=grid]'))active.blur();fgRun('Arrange in a grid',fgGridCalc)},
+  fgSpaceGo:()=>fgRun('Space',fgSpaceCalc),fgTplGo:()=>fgRun('Positions',fgTplCalc),
   fgSwap,fgSwap2:fgSwap,fgMeasure,fgTplRec,fgTplDel,fgTplOut,fgTplIn:()=>{$('mFgF').value='';$('mFgF').click()},fgLabelGo,fgLabelDel,fgFrameGo,fgFrameDel,fgColorGo:()=>fgColorGo(),
   fgPalAdd:()=>{const c=Gf.cc.value,a=fgPal();a.includes(c)||fgPalW([...a,c]);msg(`${c.toUpperCase()} is in your palette`)},fgPalReset:()=>{try{localStorage.removeItem('sgFkPal')}catch(_){}fgPalUI()},
   fgCalGo,fgCalDel,fgBarGo,fgBarDel,fgZoomGo,fgZoomSet,fgZoomAll,fgBc:()=>fgOpen('bcrop'),fgBcGo,fgBcDel,fgTintGo:()=>fgTint(Gf.tc.value,fgn('t0'),fgn('t1')),fgTintDel:fgUntint,tint:fgUntint,fgMergeGo,fgUpd,fgCvd:()=>fgOpen('cvd'),cvdGo});
@@ -12210,6 +12288,12 @@ for(const c of'lcrtmb'){A['fgA'+c]=()=>fgAlign(c);const b=qa('a'+c).cloneNode(tr
 for(const n in LUT){A['tint'+n]=()=>fgTint(lutH(n));const d=el('i','dot');d.style.background=lutC(n);qa('tint'+n).prepend(d)}
 const fgLa=()=>{const d={at:[0,-1],lt:[-1,0],tl:[1,1],tr:[-1,1],bl:[1,-1],br:[-1,-1]}[fgv('la')];Gf.lx.defaultValue=Gf.lx.value=+(d[0]/fgU()).toFixed(3);Gf.ly.defaultValue=Gf.ly.value=+(d[1]/fgU()).toFixed(3)};
 $('mFgT').onchange=e=>{e.target.blur();fgShow()};$('mFgX').onclick=fgX;
+$('mFgGridPresets').onclick=e=>{
+  const button=e.target.closest('[data-grid-preset]');
+  if(!button)return;
+  Gf.gc.value=fgGridColumns(button.dataset.gridPreset,fgTg().length);
+  Gf.gc.dispatchEvent(new Event('input',{bubbles:true}))
+};
 $('mFgU').onchange=e=>{const t=e.target,f=({mm:1,pt:25.4/72,px:25.4/96})[t._u||'mm']/fgU();$('mFg').querySelectorAll('em.u').forEach(m=>{m.textContent=t.value;const i=m.previousElementSibling;i&&i.defaultValue!==''&&(i.defaultValue=+(i.defaultValue*f).toFixed(4));i&&i.value!==''&&(i.value=+(i.value*f).toFixed(4))});t._u=t.value;t.blur();fgRef()};
 $('mFg').addEventListener('input',e=>{const t=e.target,g=t.dataset.g;FG.fv++;
   if(g==='cc')fgCset(t.value,'cc');else if(g==='ch'){const h=fgHex(t.value);h&&fgCset(h,'ch')}else if(/^c[rgb]$/.test(g||''))fgCset('#'+['cr','cg','cb'].map(n=>max(0,min(255,round(+Gf[n].value||0))).toString(16).padStart(2,'0')).join(''),'rgb');
